@@ -1,0 +1,47 @@
+# Secret-scanning rules for gitleaks (https://github.com/gitleaks/gitleaks).
+# Used by the pre-commit hook (before every commit) and by CI (on every push).
+#
+# gitleaks' built-in rules catch API tokens and private keys, but NOT the kinds
+# of leak this project has actually had: a Django SECRET_KEY and an admin
+# password typed straight into the code. These extra rules catch those.
+
+title = "ZPSL Stats Hub secret scanning rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "django-secret-key"
+description = "A Django SECRET_KEY written into the code (it must come from an environment variable)"
+regex = '''(?i)SECRET_KEY\s*=\s*['"][^'"\s]{20,}['"]'''
+keywords = ["secret_key"]
+
+[[rules]]
+id = "django-insecure-key"
+description = "A generated 'django-insecure-' secret key"
+regex = '''django-insecure-[^'"\s]{20,}'''
+keywords = ["django-insecure-"]
+
+[[rules]]
+id = "hardcoded-password-in-call"
+description = "A password typed into create_superuser / create_user / set_password"
+regex = '''(?i)(create_superuser|create_user|set_password)\s*\([^)]*['"][^'"\s]{4,}['"]\s*\)'''
+keywords = ["create_superuser", "create_user", "set_password"]
+
+[[rules]]
+id = "hardcoded-password-assignment"
+description = "A password assigned as plain text, e.g. password = \"...\""
+regex = '''(?i)\b(password|passwd|pwd)\s*[:=]\s*['"][^'"\s]{6,}['"]'''
+keywords = ["password", "passwd", "pwd"]
+
+[[rules]]
+id = "database-url-with-password"
+description = "A database address that includes a username and password"
+regex = '''(?i)\b(postgres|postgresql|mysql)://[^:\s/'"]+:[^@\s'"]+@'''
+keywords = ["postgres", "mysql"]
+
+# Placeholders like <password> or <Neon connection string> in docs are not secrets.
+[[allowlists]]
+description = "Documentation placeholders"
+regexTarget = "match"
+regexes = ['''<[^>]+>''']

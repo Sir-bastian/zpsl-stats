@@ -1,0 +1,20 @@
+{% comment %}
+One leaderboard table (goals, assists or clean sheets). Usage:
+    {% include "stats/partials/leader_table.html" with players=top_scorers heading="G" stat="goals_count" empty="No goals yet." colour="text-primary" %}
+`stat` is the name of the number added to each player by stats/services/leaderboards.py.
+{% endcomment %}{% load stats_extras %}
+<table class="table table-hover mb-0 small">
+    <thead class="table-light">
+        <tr><th class="ps-3">Player</th><th class="text-end pe-3">{{ heading }}</th></tr>
+    </thead>
+    <tbody>
+        {% for player in players %}
+        <tr>
+            <td class="ps-3"><strong>{{ player.name }}</strong><br><span class="text-muted">{{ player.team.name }}</span></td>
+            <td class="text-end pe-3 fw-bold {{ colour }}">{{ player|stat_value:stat }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="text-center text-muted py-4">{{ empty }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>

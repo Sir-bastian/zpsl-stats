@@ -1,150 +1,100 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZPSL Stats Hub</title>
+    <title>{% block title %}ZPSL Stats Hub{% endblock %}</title>
+    <meta name="description" content="Independent fixtures, results, tables and player stats for the Zimbabwe Premier Soccer League.">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="./stats/css/base.css" rel="stylesheet">
-    <style>
-        body { background-color: whitesmoke; }
-        .navbar-brand { font-weight: bold; color: #f1b434 !important; }
-    </style>
-     {% block extra_css %}{% endblock %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{% static 'stats/css/base.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
 
-  <header class="sticky-top shadow-sm">
-      <!-- TIER 1: THE SCOREBOARD TICKER -->
-      <div class="ticker-bar bg-dark text-white py-2">
-          <div class="container-fluid d-flex align-items-center overflow-auto no-scrollbar">
-              <div class="ticker-label fw-bold small text-warning me-3 text-nowrap">LIVE SCORES</div>
-              <!-- This area will eventually be looped via Django -->
-              <div class="d-flex gap-4">
-                  <div class="ticker-item small text-nowrap border-end pe-3">
-                      <span class="fw-bold">DYN</span> 1 - 0 <span class="fw-bold">CAP</span> <span class="badge bg-danger ms-1">75'</span>
-                  </div>
-                  <div class="ticker-item small text-nowrap border-end pe-3">
-                      <span class="fw-bold">HIG</span> 0 - 0 <span class="fw-bold">NGE</span> <span class="text-muted ms-1">15:00</span>
-                  </div>
-                  <div class="ticker-item small text-nowrap">
-                      <span class="fw-bold">BUL</span> vs <span class="fw-bold">MAN</span> <span class="text-muted ms-1">TOMORROW</span>
-                  </div>
-              </div>
-          </div>
-      </div>
+<header class="sticky-top shadow-sm">
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+        <div class="container-fluid">
+            <button class="navbar-toggler border-0 me-2" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#zpslSidebar" aria-controls="zpslSidebar" aria-label="Open menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
 
-      <!-- TIER 2: PRIMARY NAVIGATION -->
-      <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
-          <div class="container-fluid">
-              <!-- Hamburger on Left -->
-              <button class="navbar-toggler border-0 me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#zpslSidebar">
-                  <span class="navbar-toggler-icon"></span>
-              </button>
+            <a class="navbar-brand fw-bold text-uppercase d-flex align-items-center" href="{% url 'index' %}">
+                <span class="text-danger">ZPSL</span><span class="ms-1 d-none d-sm-inline">STATS HUB</span>
+            </a>
 
-              <!-- Brand / Logo -->
-              <a class="navbar-brand fw-bold text-uppercase d-flex align-items-center" href="{% url 'index' %}">
-                  <span class="text-danger">ZPSL</span><span class="ms-1 d-none d-sm-inline">STATS HUB</span>
-              </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto fw-semibold">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'standings' %}">Standings</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'results_and_fixtures' %}">Results &amp; Fixtures</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Clubs</a>
+                        <ul class="dropdown-menu dropdown-menu-end border-0 shadow clubs-menu">
+                            {% for club in nav_teams %}
+                                <li><a class="dropdown-item" href="{% url 'team_detail' club.pk %}">{{ club.name }}</a></li>
+                            {% empty %}
+                                <li><span class="dropdown-item-text text-muted">No clubs yet</span></li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>
 
-              <!-- Desktop Links (Hidden on Mobile) -->
-              <div class="collapse navbar-collapse" id="navbarNav">
-                  <ul class="navbar-nav ms-auto fw-semibold">
-                      <li class="nav-item"><a class="nav-link" href="{% url 'standings' %}">Standings</a></li>
-                      <li class="nav-item"><a class="nav-link" href="{% url 'results_and_fixtures' %}">Results & Fixtures</a></li>
-                      <li class="nav-item dropdown">
-                          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Clubs</a>
-                          <ul class="dropdown-menu border-0 shadow">
-                              <!-- In a real scenario, you'd loop through teams here -->
-                              <li><a class="dropdown-item" href="#">Ngezi Platinum</a></li>
-                              <li><a class="dropdown-item" href="#">Dynamos</a></li>
-                          </ul>
-                      </li>
-                  </ul>
-              </div>
-
-              <!-- Search & Profile -->
-              <div class="d-flex align-items-center ms-auto">
-                  <button class="btn btn-link text-dark p-2"><i class="bi bi-search"></i></button>
-                  <button class="btn btn-dark btn-sm rounded-pill px-3 d-none d-md-block">My Team</button>
-              </div>
-          </div>
-      </nav>
-  </header>
-
-<!-- THE HAMBURGER SIDEBAR (Offcanvas) -->
-<div class="offcanvas offcanvas-start" tabindex="-1" id="zpslSidebar">
+<!-- Mobile menu (slides in from the left) -->
+<div class="offcanvas offcanvas-start" tabindex="-1" id="zpslSidebar" aria-labelledby="zpslSidebarTitle">
     <div class="offcanvas-header border-bottom bg-dark text-white">
-        <h5 class="offcanvas-title fw-bold">StatsHub MENU</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        <h5 class="offcanvas-title fw-bold" id="zpslSidebarTitle">ZPSL Stats Hub</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body p-0">
         <div class="list-group list-group-flush">
             <a href="{% url 'index' %}" class="list-group-item list-group-item-action py-3 fw-bold">Home</a>
             <a href="{% url 'standings' %}" class="list-group-item list-group-item-action py-3 fw-bold">Table</a>
-            <a href="{% url 'results_and_fixtures' %}" class="list-group-item list-group-item-action py-3 fw-bold">Fixtures & Results</a>
-            <a href="#" class="list-group-item list-group-item-action py-3 fw-bold">Player Stats</a>
-            <a href="#" class="list-group-item list-group-item-action py-3 fw-bold">All Teams</a>
-            <div class="bg-light p-3 small fw-bold text-muted text-uppercase">My Account</div>
-            <a href="#" class="list-group-item list-group-item-action py-3">Login / Sign Up</a>
+            <a href="{% url 'results_and_fixtures' %}" class="list-group-item list-group-item-action py-3 fw-bold">Results &amp; Fixtures</a>
+            <div class="bg-light p-3 small fw-bold text-muted text-uppercase">Clubs</div>
+            {% for club in nav_teams %}
+                <a href="{% url 'team_detail' club.pk %}" class="list-group-item list-group-item-action py-2">{{ club.name }}</a>
+            {% endfor %}
         </div>
     </div>
 </div>
 
-<div class="container-md px-0 mt-4">
-  {% block content %}
-  {% endblock %}
-</div>
+<main class="container-md px-0 mt-4 flex-grow-1">
+    {% block content %}{% endblock %}
+</main>
 
-<footer class="bg-dark text-white pt-5 mt-auto">
+<footer class="bg-dark text-white pt-5 mt-5">
     <div class="container">
-        <!-- SPONSORS BAR -->
-        <div class="row border-bottom border-secondary pb-4 mb-5 align-items-center text-center">
-            <div class="col-12"><small class="text-muted text-uppercase fw-bold mb-3 d-block">Partner With Us</small></div>
-            <div class="col-4 col-md-2 mb-3"><img src="#" class="img-fluid grayscale-filter" style="max-height: 40px;" alt="Sponsor"></div>
-            <div class="col-4 col-md-2 mb-3"><img src="#" class="img-fluid grayscale-filter" style="max-height: 40px;" alt="Sponsor"></div>
-            <!-- Add more sponsors -->
-        </div>
-
         <div class="row">
-            <!-- Column 1: Info -->
-            <div class="col-lg-4 mb-4">
+            <div class="col-lg-6 mb-4">
                 <h5 class="text-warning fw-bold">ZPSL STATS HUB</h5>
-                <p class="small text-muted">The definitive source for Zimbabwean football data, live scores, and historical records.</p>
-                <div class="d-flex gap-3 mt-3">
-                    <a href="#" class="text-white fs-4"><i class="bi bi-facebook"></i></a>
-                    <a href="#" class="text-white fs-4"><i class="bi bi-twitter-x"></i></a>
-                    <a href="#" class="text-white fs-4"><i class="bi bi-youtube"></i></a>
-                </div>
+                <p class="small text-white-50 mb-0">Fixtures, results, tables and player stats for Zimbabwean league football, this season and every season before it.</p>
             </div>
-
-            <!-- Column 2: Data Hub -->
-            <div class="col-6 col-lg-2 mb-4">
-                <h6 class="text-uppercase fw-bold mb-3">Stats Hub</h6>
-                <ul class="list-unstyled small text-muted">
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-reset">Top Scorers</a></li>
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-reset">Clean Sheets</a></li>
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-reset">Head-to-Head</a></li>
+            <div class="col-6 col-lg-3 mb-4">
+                <h6 class="text-uppercase fw-bold mb-3">Explore</h6>
+                <ul class="list-unstyled small">
+                    <li class="mb-2"><a href="{% url 'standings' %}" class="text-decoration-none text-white-50">League table</a></li>
+                    <li class="mb-2"><a href="{% url 'results_and_fixtures' %}" class="text-decoration-none text-white-50">Results &amp; fixtures</a></li>
+                    <li class="mb-2"><a href="{% url 'index' %}#leaders" class="text-decoration-none text-white-50">Top scorers</a></li>
                 </ul>
             </div>
-
-            <!-- Column 3: Newsletter -->
-            <div class="col-lg-4 mb-4 ms-auto">
-                <h6 class="text-uppercase fw-bold mb-3">Stay Updated</h6>
-                <div class="input-group mb-3">
-                    <input type="text" class="form-control bg-transparent border-secondary text-white" placeholder="Email address">
-                    <button class="btn btn-warning fw-bold">Join</button>
-                </div>
-                <small class="text-muted">Get weekly roundups of the Castle Lager PSL.</small>
-            </div>
         </div>
 
-        <div class="border-top border-secondary py-4 mt-4 text-center">
-            <p class="small text-muted mb-0">© 2026 Zim Stats Hub. All Rights Reserved.</p>
+        <div class="border-top border-secondary py-4 mt-2 text-center small text-white-50">
+            <p class="mb-2 unofficial-notice">
+                ZPSL Stats Hub is an independent, unofficial statistics website. It is not affiliated with,
+                endorsed by or connected to the Premier Soccer League, ZIFA, Castle Lager or any club.
+                Club names and badges are used for informational purposes only.
+            </p>
+            <p class="mb-0">&copy; {% now "Y" %} ZPSL Stats Hub</p>
         </div>
     </div>
 </footer>
-<!-- Bootstrap 5.3 JS Bundle (Includes Popper) -->
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

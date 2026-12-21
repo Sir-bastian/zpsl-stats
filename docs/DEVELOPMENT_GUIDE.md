@@ -2,7 +2,7 @@
 
 > **Who this is for:** you, the architect and tester of ZPSL Stats Hub.
 > **What it's for:** understanding how we'll build this project together, step by step, from today (21 December 2026) to the 2027 kickoff (26–28 February 2027) and beyond.
-> **Last updated:** 21 December 2026 (plan approved).
+> **Last updated:** 21 December 2026 (plan approved; Phase 0 code work done on branch `chore/code-structure`).
 > **Two copies:** this Markdown file is the master copy. [`DEVELOPMENT_GUIDE.pdf`](DEVELOPMENT_GUIDE.pdf) is generated from it with `python scripts/build_pdf.py docs/DEVELOPMENT_GUIDE.md` and is rebuilt every time this file changes.
 
 This guide is about *how we work* and *what we'll build when*.
@@ -184,6 +184,8 @@ Every feature, big or small, follows the same path. Let's follow a real example:
 
 **Secrets never go into the repo:** passwords, the Django secret key, database addresses. They live in environment variables on Render and in a private `.env` file on your computer. A `.env.example` file lists *which* settings are needed, without the real values.
 
+**A robot checks every commit for secrets.** Before each commit, the *pre-commit hook* runs gitleaks. If it finds a password or key, the commit is stopped and you're told where. GitHub runs the same scan on every push. Never skip it (`git commit --no-verify`). If it stops you, remove the secret instead. Explained in [learn chapter 02](learn/02-settings-and-keeping-secrets-safe.md).
+
 ---
 
 ## 7. "Done" means done: the checklist
@@ -223,17 +225,19 @@ The order matters. The things that *must* work on matchday 1 (correct data and f
 
 **Goal:** make the site safe and give us a solid base to build on.
 
-- [ ] **Change the admin password** (the old one was visible in public GitHub history) and generate a new secret key.
-- [ ] Move secret settings out of the code into environment variables; turn off debug mode on the live site.
-- [ ] Production refuses to start without its real database, so it can never silently use a throwaway one.
-- [ ] Turn on Django's security settings (HTTPS only, secure cookies).
-- [ ] Convert `requirements.txt` and the backup file to UTF-8 (they're currently UTF-16, which breaks tools).
-- [ ] Remove or rewrite `createsuperuser.py` so it reads from environment variables.
-- [ ] Set up automated tests and CI on GitHub.
-- [ ] Set up the staging site and Neon staging database.
-- [ ] Put the Render build settings into the repo, so deploys can be repeated by anyone.
-- [ ] Fix the two crash bugs (match page with a deleted player; adding a team in the admin).
-- [ ] Create the `docs/learn/`, `docs/learn/glossary.md` and `docs/testing/` skeletons, and rewrite the README.
+- [ ] **Change the admin password** (the old one was visible in public GitHub history) and generate a new secret key. *Your task: follow [operations/reset-admin-password.md](operations/reset-admin-password.md) and [operations/render-production-setup.md](operations/render-production-setup.md).*
+- [x] Move secret settings out of the code into environment variables; turn off debug mode on the live site.
+- [x] Production refuses to start without its real database, so it can never silently use a throwaway one.
+- [x] Turn on Django's security settings (HTTPS only, secure cookies).
+- [x] Convert `requirements.txt` and the backup file to UTF-8 (they're currently UTF-16, which breaks tools).
+- [x] Remove or rewrite `createsuperuser.py` so it reads from environment variables.
+- [x] Set up automated tests and CI on GitHub.
+- [ ] Set up the staging site and Neon staging database. *Your task: [operations/render-production-setup.md, step 5](operations/render-production-setup.md).*
+- [x] Put the Render build settings into the repo, so deploys can be repeated by anyone.
+- [x] Fix the two crash bugs (match page with a deleted player; adding a team in the admin).
+- [x] Create the `docs/learn/`, `docs/learn/glossary.md` and `docs/testing/` skeletons, and rewrite the README.
+- [x] *Added on 21 Dec:* split the code into one-job-per-file packages, fix **all** known bugs from the review (each with a test), add secret scanning (pre-commit hook + CI), harden `.gitignore`, and write `docs/operations/`.
+- [ ] *Your task:* turn on GitHub push protection ([operations/github-push-protection.md](operations/github-push-protection.md)).
 
 **Done when:** the live site is secure, tests run automatically on every push, and staging works.
 
@@ -525,3 +529,9 @@ Decisions we've made, so we never have to argue them twice. Add a row whenever a
 | 2026-12-21 | Frontend for launch: Django pages plus HTMX, to be revisited at the start of Phase 3 | Protects the deadline; Next.js stays an option |
 | 2026-12-21 | The existing 54 matches move into the 2026 season as *unverified* | Keep the work, label it honestly |
 | 2026-12-21 | The site is clearly unofficial; badges and branding are for informational purposes only | Legal safety and honesty |
+| 2026-12-21 | The Development Guide exists as Markdown (master) plus a generated PDF | Easy to edit, easy to read or print |
+| 2026-12-21 | Restructure the code and fix all known bugs now, in Phase 0 | A clean, tested base before the Phase 1 rebuild |
+| 2026-12-21 | Secrets are scanned before every commit (gitleaks hook) and on every push (CI); GitHub push protection too | Passwords must never be pushed as plain text again |
+| 2026-12-21 | Old leaked password and secret key are changed, not erased from git history | Rewriting public history doesn't remove copies; changing makes them useless |
+| 2026-12-21 | `zpsl_backup.json` is no longer tracked by git | Database dumps can hold private data |
+| 2026-12-21 | Match events store the club the player played for in that match (`team`) | A transfer must never change an old result |

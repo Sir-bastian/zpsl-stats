@@ -34,6 +34,7 @@ Every code change must ship with its documentation in the same branch. A feature
   - Update an existing chapter when changing code it describes. Don't let chapters go stale.
 - **`docs/learn/glossary.md`**: every technical term in basic English. Link terms from chapters to their glossary entry.
 - **`docs/testing/`**: one **separate** test guide per feature, giving exact steps for the user to click or run, the expected result, and what a failure looks like. Chapters and test guides link to each other.
+- **`docs/operations/`**: how to run the live site (password reset, Render setup, GitHub security). Update it when deployment or settings change.
 - **User rule: different scope and purpose means different files.** Don't mix explanation, testing, planning and reference material in one file.
 
 ## 5. Git and deployment workflow
@@ -43,7 +44,8 @@ Every code change must ship with its documentation in the same branch. A feature
 - **Never edit production directly** (no GitHub web-editor commits to `main`, no hand edits to the production database).
 - Commit or push only when the user asks. Keep commits focused, with descriptive messages ("Update admin.py" is not acceptable).
 - **Never commit secrets:** passwords, `SECRET_KEY`, database URLs, `.env`. Configuration comes from environment variables, and `.env.example` documents them.
-- Save text files as **UTF-8 with LF line endings**. (Phase 0 fixes `requirements.txt` and `zpsl_backup.json`, which are currently UTF-16.)
+- **Secret scanning:** a pre-commit hook (gitleaks, rules in `.gitleaks.toml`) blocks commits containing secrets, and CI scans the full history. Never bypass it with `--no-verify`. If a real secret is ever committed, change it first, then add its fingerprint to `.gitleaksignore`.
+- Save text files as **UTF-8 with LF line endings**.
 
 **Environments:**
 
@@ -58,18 +60,24 @@ Budget is about $10–15 a month in total. Don't propose paid services beyond th
 ## 6. Tech stack and commands
 
 - **Backend:** Django 6.0.2, Python. One app (`stats`) for now; split it only when there's a clear reason.
-- **Database:** PostgreSQL on Neon (production), through `dj-database-url`. Production must **refuse to start** without `DATABASE_URL`; never fall back to SQLite there.
+- **Database:** PostgreSQL on Neon (production), through `dj-database-url`. Production **refuses to start** without `DATABASE_URL` or a strong `SECRET_KEY`; never fall back to SQLite there.
+- **Settings:** `zpsl/settings/{base,development,production}.py`. `manage.py` defaults to development (reads `.env`); `wsgi.py`/`asgi.py` default to production. Render builds with `build.sh`.
 - **Frontend at launch:** server-rendered Django templates, Bootstrap 5, and HTMX for partial page updates (season switcher, tabs). The user will **revisit the frontend stack when Phase 3 begins**; Next.js is the leading candidate for after launch. Keep stats logic out of views and templates so any frontend can reuse it.
 - **Serving:** Gunicorn and WhiteNoise on Render.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate   # .venv is gitignored
-pip install -r requirements.txt                       # requirements.txt is UTF-16 until Phase 0 fixes it
+pip install -r requirements-dev.txt                   # app + dev tools (pre-commit, PDF build)
+./scripts/install_gitleaks.sh && pre-commit install   # secret-scan hook
 python manage.py migrate
 python manage.py runserver
 python manage.py test stats                           # run the automated tests
-python manage.py check --deploy                       # with production env vars set
 python manage.py makemigrations --check --dry-run     # make sure no migration is missing
+python manage.py recalculate_standings                # fill missing event teams + recount table
+pre-commit run --all-files                            # secret scan + file checks
+python scripts/build_pdf.py docs/DEVELOPMENT_GUIDE.md # rebuild the guide PDF
+# production check (throwaway values):
+DJANGO_SETTINGS_MODULE=zpsl.settings.production SECRET_KEY=$(python -c "import secrets;print(secrets.token_urlsafe(64))") DATABASE_URL=sqlite:///tmp.sqlite3 python manage.py check --deploy
 ```
 
 ## 7. Domain rules (the source of truth for business logic)
@@ -119,8 +127,11 @@ python manage.py makemigrations --check --dry-run     # make sure no migration i
 
 ## 9. Code rules
 
-- **Business logic lives in `stats/services/`** (currently a single `services.py`; it becomes a package in Phase 1), as plain, testable functions (standings, score checks, completeness, imports). Views gather data; templates only display it. Signals, if used at all, are thin and call services.
-- Use model `TextChoices` constants (`Match.Status.FINISHED`), never raw strings like `'FINISHED'`.
+- **Layout:** `stats/models/` (one file per model), `stats/services/` (all football logic: `standings.py`, `scoring.py`, `leaderboards.py`), `stats/views/` (one file per page area), `stats/admin/` (one file per model), `stats/templates/stats/partials/` (reusable template pieces), `stats/templatetags/stats_extras.py`, `stats/management/commands/`, `stats/tests/` (with `factories.py`). New code follows the same pattern: a new model, service or view gets its own file.
+- **Business logic lives in `stats/services/`** as plain, testable functions. Views gather data; templates only display it. Signals (`stats/signals.py`) are thin and call services. Use `Match.objects.finished()/scheduled()/involving()/with_teams()` instead of raw filters.
+- Use model `TextChoices` constants (`Match.Status.FINISHED`), never raw strings like `'FINISHED'`. (The Match field is still named `match_status`; Phase 1 may rename it.)
+- Signal handlers must skip `raw=True` (fixture loading). After `loaddata`, run `recalculate_standings`.
+- Badges go through the `logo_url` filter (`partials/team_logo.html`), which never crashes on a missing file. Never build static paths by string concatenation in templates.
 - Wrap multi-step writes (such as recomputing after a result) in a database transaction (`transaction.atomic`).
 - **Watch query counts:** use `select_related`/`prefetch_related`, annotate in the database, and never run queries inside template loops. Pages must stay fast on mobile data, so keep them light.
 - Validation belongs in model `clean()` or forms, not only in the admin (for example: a team can't play itself, players must belong to one of the two match teams, minutes must be in range).
@@ -128,29 +139,36 @@ python manage.py makemigrations --check --dry-run     # make sure no migration i
 - No placeholder or fake data in public templates (the fake live-scores bar is removed). Unknown data shows an honest "not yet confirmed".
 - Run `python manage.py test` and `makemigrations --check` before saying work is done.
 
-## 10. Current state (as of 21 Dec 2026, before Phase 0)
+## 10. Current state (as of 21 Dec 2026, after the Phase 0 restructure on `chore/code-structure`)
 
-Working: league table (stored counters), results and fixtures (10 each), match page, team page, home page, admin with inline events and autocomplete. Data: 18 teams, 13 players, 54 matches (17 finished), 16 events. There are no tests.
+**Done (on branch `chore/code-structure`, pushed, NOT yet merged to `main`; the live site still runs the old code):**
+- Code split into packages (settings, models, services, views, admin, partials); 58 automated tests; GitHub Actions CI (tests, migration check, `check --deploy`, gitleaks history scan).
+- Secrets come from env vars; production refuses a missing or weak `SECRET_KEY` or a missing `DATABASE_URL`; HTTPS, secure cookies and HSTS are on; WhiteNoise uses a hashed manifest.
+- `createsuperuser.py` replaced by `manage.py ensure_superuser` (env vars); `.gitignore` hardened; `zpsl_backup.json` and `.vscode/` untracked (the backup is now UTF-8 locally); `requirements.txt` is UTF-8.
+- Bugs fixed (each with a test):
+  - stale standings on status or team change;
+  - duplicate receivers;
+  - clean-sheet double join;
+  - transfers rewriting history (`MatchEvent.team` added, migrations 0016/0017);
+  - match page 500 on a null player;
+  - admin add-team 500;
+  - no validation (team vs itself: `clean()` plus a DB constraint; event team; minutes 1–130);
+  - table order unified (points, GD, GF, name);
+  - query counts (home 25→7, standings 105→3);
+  - all template bugs (base.css path, icons, invisible headings, blank times, team grid, social URLs, fake ticker, dead links);
+  - a missing badge file crashing pages in production.
 
-Known problems for Phases 0–1 (full review was done in the 21 Dec session):
-- **Security:** hardcoded `SECRET_KEY` and `DEBUG=True` in [zpsl/settings.py](zpsl/settings.py); a superuser password was committed in public history (commit `6ae1587`), so the password must be changed; [createsuperuser.py](createsuperuser.py) contains a hardcoded email.
-- **Wrong numbers:**
-  - Standings go stale when a match leaves FINISHED or changes teams.
-  - The clean-sheet annotation is inflated by a double join.
-  - Scores are recounted from `player.team`, so transfers rewrite history.
-  - Two `Match` post_save receivers exist (in [stats/signals.py](stats/signals.py) and [stats/services.py](stats/services.py)).
-  - The table is ordered differently on the home and standings pages.
-- **Crashes:** the match page returns a 500 error when an event's player is null; adding a team in the admin returns a 500 error because `founded_year` is missing from the fieldsets.
-- **Performance:** the standings page runs about 105 queries; the home page runs about 25.
-- **Templates:**
-  - `base.css` is linked by a broken relative path.
-  - Bootstrap Icons are never loaded.
-  - Results page headings are invisible.
-  - Fixture times on the home page are blank.
-  - The team page grid is broken.
-  - Twitter and Instagram URLs are malformed.
-  - Fake ticker, dead links and a non-working newsletter box.
-- **Repo:** `requirements.txt` and `zpsl_backup.json` are UTF-16 (`loaddata` fails); `STATICFILES_DIRS` points to a folder that doesn't exist; Render build settings aren't in the repo.
+**Waiting on the user before merging:**
+- Reset the admin password ([docs/operations/reset-admin-password.md](docs/operations/reset-admin-password.md)).
+- Set `SECRET_KEY`, `ALLOWED_HOSTS` and the build command `./build.sh` on Render ([docs/operations/render-production-setup.md](docs/operations/render-production-setup.md)).
+- Enable GitHub push protection.
+- Set up staging.
+
+**Still open from Phase 0:** staging service (user, on Render).
+
+**Known data issues:** in the backup, the `logo` values for Hardrock (`hardrock-fc_ixxnmIA.png`) and CAPS United (`CAPS_United_logo.png`) don't match the files; they show a placeholder until fixed in the admin.
+
+**Still by design until Phase 1:** the score is counted from goal events (a FINISHED match with no events shows 0-0); the `is_in_premier_league` flag stands in for seasons; assists are a separate `ASSIST` event type; clean sheets go to every keeper at the club.
 
 ## 11. Open questions (ask the user when they become relevant)
 

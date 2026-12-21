@@ -1,0 +1,11 @@
+{% comment %}
+One line in the match page's event list. `align` is "end" (home column) or "start" (away column).
+Own goals appear on the side that benefited, marked "(OG)".
+{% endcomment %}{% with icon=event.event_type %}
+<div class="mb-2">
+    {% if align == "start" %}<span class="me-1">{% include "stats/partials/event_icon.html" with event_type=icon %}</span>{% endif %}
+    <span class="fw-bold">{% if event.player %}{{ event.player.name }}{% else %}<span class="text-muted fst-italic">Unknown player</span>{% endif %}</span>{% if event.is_own_goal %} <small class="text-danger">(OG)</small>{% endif %}
+    {% if event.minute %}<small class="text-muted">{{ event.minute }}'</small>{% endif %}
+    {% if align == "end" %}<span class="ms-1">{% include "stats/partials/event_icon.html" with event_type=icon %}</span>{% endif %}
+</div>
+{% endwith %}

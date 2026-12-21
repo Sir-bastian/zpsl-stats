@@ -1,38 +1,61 @@
 # ZPSL Stats Hub
 
-A simple, centralized platform for Zimbabwe Premier Soccer League (ZPSL) statistics.
+An independent home for Zimbabwe Premier Soccer League statistics: fixtures, results, league tables, match events and player stats, for this season and every season before it.
 
-## 📌 The Problem
-Currently, ZPSL match results and player stats are scattered across various social media pages, newspapers, and unofficial websites. This fragmentation makes it difficult for fans, journalists, and developers to find a single, reliable "source of truth" for league standings or player performance.
+> **Unofficial.** ZPSL Stats Hub is not affiliated with, endorsed by or connected to the Premier Soccer League, ZIFA, Castle Lager or any club. Club names and badges are used for informational purposes only.
 
-## 💡 The Solution
-The **ZPSL Stats Hub** aims to solve this by gathering, organizing, and displaying league data in one accessible place. It transforms scattered information into a structured digital archive.
+## The problem
 
-### Key Features (v1.0)
-* **Live League Table:** A dynamic standings table that updates automatically as match results are recorded.
-* **Match Results:** A comprehensive log of all scores from the 2026 season.
-* **Top Scorers:** A "Golden Boot" leaderboard tracking the league's most clinical finishers.
-* **Developer API:** A public gateway allowing other developers to pull ZPSL data into their own apps or websites.
+ZPSL results and player stats are scattered across club Facebook pages, newspapers and unofficial sites. Fans, journalists and analysts have no single, reliable source of truth, and very little of the league's history is recorded anywhere.
 
-## ⚙️ How It Works
-1.  **Data Verification:** Match results and events (goals, cards, assists) are manually verified and entered through a secure Admin Dashboard to ensure high data quality.
-2.  **Structured Storage:** All data is stored in a relational PostgreSQL database, linking players, teams, and matches accurately.
-3.  **Universal Access:** Information is delivered via a mobile-friendly web interface and a structured REST API.
+## What it does today
 
+- **League table**: points, goal difference and last-five form, updated automatically when results change.
+- **Results and fixtures**, each with a **match page** showing goals, own goals and cards.
+- **Club pages**: next match, recent results, table position and squad.
+- **Player leaders**: top scorers, assists and clean sheets.
+- **Admin panel** for entering matches and events.
 
+## Where it's going
 
-## 🛠 Built With
-* **Backend:** [Django](https://www.djangoproject.com/) (Python Framework)
-* **Database:** [PostgreSQL](https://www.postgresql.org/)
-* **Frontend:** Planned migration to **React** or a similar modern framework for a dynamic user experience.
-* **Deployment:** [Render](https://render.com/)
-* **Development Philosophy:** This project is built using a "Human learning coding + AI" approach, leveraging AI tools to accelerate coding, debugging, and documentation.
+The site is being built towards the **2027 season kickoff (26–28 February 2027)**:
+- multiple seasons with a season switcher;
+- official scores with optional detailed events;
+- lineups, referees and player pages;
+- volunteer data entry with admin approval.
 
-## 📈 Project Status
-**Current Phase:** Foundation (Weeks 1– n)
-- [x] Database schema designed and implemented.
-- [x] Secure Admin Dashboard setup for data entry.
-- [ ] Public Standings & Results pages (In Progress).
-- [ ] API Endpoints development (Upcoming).
+See the full plan in the [Development Guide](docs/DEVELOPMENT_GUIDE.md) ([PDF](docs/DEVELOPMENT_GUIDE.pdf)).
 
-> **Note:** This project is a work in progress. Deadlines and features may shift as the development process evolves and unforeseen challenges are addressed.
+## Built with
+
+Django 6 (Python) · PostgreSQL on Neon · Bootstrap 5 · Render (hosting) · GitHub Actions (CI)
+
+## Quick start (your own computer)
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+./scripts/install_gitleaks.sh && pre-commit install    # secret scanning before every commit
+python manage.py migrate
+python manage.py test stats                              # run the automated tests
+python manage.py runserver                               # open http://127.0.0.1:8000/
+```
+
+Full step-by-step instructions are in [docs/testing/01-run-the-project-on-your-computer.md](docs/testing/01-run-the-project-on-your-computer.md).
+
+## Documentation
+
+| Folder | What's inside |
+|---|---|
+| [`docs/DEVELOPMENT_GUIDE.md`](docs/DEVELOPMENT_GUIDE.md) | How we work, the phase plan, future features, decisions |
+| [`docs/learn/`](docs/learn/) | Plain-language chapters explaining how the code works |
+| [`docs/testing/`](docs/testing/) | Step-by-step test guides for each feature |
+| [`docs/operations/`](docs/operations/) | Running the live site: passwords, Render setup, GitHub security |
+
+## Security
+
+Secrets (keys, passwords, database addresses) are never stored in the code. They come from environment variables. Every commit and push is scanned for secrets. See [docs/learn/02-settings-and-keeping-secrets-safe.md](docs/learn/02-settings-and-keeping-secrets-safe.md).
+
+## How it's built
+
+This project is built with a "human architect + AI builder" approach: the owner decides what to build and tests every feature, and Claude writes the code with plain-language explanations in `docs/learn/`.

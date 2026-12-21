@@ -1,23 +1,26 @@
 {% extends "stats/base.html" %}
 {% load static %}
 
+{% block title %}League Table · ZPSL Stats Hub{% endblock %}
+
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'stats/css/standings.css' %}?v=1.1">
+    <link rel="stylesheet" href="{% static 'stats/css/standings.css' %}">
 {% endblock %}
 
 {% block content %}
+<h1 class="h5 fw-bold px-3 mb-3">League Table</h1>
 <div class="table-container">
     <table class="table table-hover align-middle mb-0 table-compact">
         <thead class="table-dark">
             <tr>
                 <th class="sticky-team"># CLUB</th>
-                <th class="text-center">P</th>
-                <th class="text-center">W</th>
-                <th class="text-center">D</th>
-                <th class="text-center">L</th>
-                <th class="text-center">GD</th>
-                <th class="text-center">PTS</th>
-                <th class="ps-3">FORM</th>
+                <th class="text-center" title="Played">P</th>
+                <th class="text-center" title="Won">W</th>
+                <th class="text-center" title="Drawn">D</th>
+                <th class="text-center" title="Lost">L</th>
+                <th class="text-center" title="Goal difference">GD</th>
+                <th class="text-center" title="Points">PTS</th>
+                <th class="ps-3" title="Last five results, newest on the right">FORM</th>
             </tr>
         </thead>
         <tbody>
@@ -26,10 +29,8 @@
                 <td class="sticky-team">
                     <div class="d-flex align-items-center" style="max-width: 100%;">
                         <span class="me-1 text-muted fw-bold" style="width: 15px; font-size: 0.75rem;">{{ forloop.counter }}</span>
-                        <img src="{% static 'stats/images/team_logos/' %}{{ team.logo }}" class="team-logo me-2" alt="">
-                        <a href="{% url 'team_detail' team.id %}" class="text-decoration-none text-dark fw-bold team-name-link">
-                            {{ team.name }}
-                        </a>
+                        {% include "stats/partials/team_logo.html" with team=team size=20 extra_class="me-2" %}
+                        <a href="{% url 'team_detail' team.pk %}" class="text-decoration-none text-dark fw-bold team-name-link">{{ team.name }}</a>
                     </div>
                 </td>
                 <td class="text-center">{{ team.played }}</td>
@@ -39,13 +40,13 @@
                 <td class="text-center fw-semibold">{{ team.goal_difference }}</td>
                 <td class="text-center fw-bold text-primary">{{ team.points }}</td>
                 <td class="ps-3 text-nowrap">
-                    {% for result in team.form %}
-                        <span class="form-dot {% if result == 'W' %}bg-success{% elif result == 'D' %}bg-secondary{% else %}bg-danger{% endif %}">
-                            {{ result }}
-                        </span>
+                    {% for result in team.recent_form %}
+                        <span class="form-dot {% if result == 'W' %}bg-success{% elif result == 'D' %}bg-secondary{% else %}bg-danger{% endif %}">{{ result }}</span>
                     {% endfor %}
                 </td>
             </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-4">No clubs in the table yet.</td></tr>
             {% endfor %}
         </tbody>
     </table>

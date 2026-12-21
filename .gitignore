@@ -1,29 +1,78 @@
-# General Python
+# =====================================================================
+# Files git must NEVER track. Anything listed here stays on your
+# computer only and is never pushed to GitHub.
+# See docs/learn/02-settings-and-keeping-secrets-safe.md
+# =====================================================================
+
+# ---- Secrets and private configuration ------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets/
+credentials*.json
+service-account*.json
+*.secret
+local_settings.py
+
+# ---- Databases, dumps and backups (can contain private data) --------
+db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+*.db
+*.dump
+*.sql
+*.sql.gz
+*.bak
+*backup*.json
+backups/
+dumps/
+
+# ---- Python ---------------------------------------------------------
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
 .venv/
-env/
 venv/
+env/
 ENV/
-
-# Django specific
-db.sqlite3
-db.sqlite3-journal
-local_settings.py
-.env
 .python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
 
-# Static & Media
+# ---- Django build output and uploads ---------------------------------
+/staticfiles/
 /static/
 /media/
-/staticfiles/
 
-# Testing & Logs
-.coverage
-htmlcov/
+# ---- Logs -------------------------------------------------------------
 *.log
+logs/
 
-# System junk
-Thumbs.db
+# ---- Editors and operating systems ------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Claude Code personal settings --------------------------------------
+.claude/settings.local.json

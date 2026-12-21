@@ -1,0 +1,7 @@
+# Old leaks that are already in public git history. They are made harmless by
+# CHANGING them (new admin password, new SECRET_KEY on Render), not by hiding them.
+# Listing them here stops CI failing on history we can't change; any NEW leak still fails.
+# Format: commit:file:rule:line
+6ae1587503e313b7dfa020e861c689ac03306b45:createsuperuser.py:hardcoded-password-in-call:10
+775d9ac84a435ae481bef039b3509dc7bf530e33:zpsl/settings.py:django-secret-key:23
+775d9ac84a435ae481bef039b3509dc7bf530e33:zpsl/settings.py:django-insecure-key:23

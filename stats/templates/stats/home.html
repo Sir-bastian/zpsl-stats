@@ -8,38 +8,35 @@
 {% block content %}
 <div class="container py-3">
     <div class="row g-4">
-        
-        <!-- Main Section: Results & Fixtures -->
+
+        <!-- Main column: results and fixtures -->
         <div class="col-lg-8">
-            
-            <!-- Latest Results -->
-            <h6 class="text-uppercase fw-bold text-muted mb-3 small">Latest Results</h6>
+
+            <h2 class="h6 text-uppercase fw-bold text-muted mb-3">Latest Results</h2>
             {% for match in results %}
-            <div class="card border-0 shadow-sm mb-2 rounded-4">
+            <a href="{% url 'match_detail' match.pk %}" class="card border-0 shadow-sm mb-2 rounded-4 text-decoration-none text-dark">
                 <div class="card-body d-flex align-items-center justify-content-between py-3">
                     <div class="text-center" style="width: 35%;">
-                        <img src="{% static 'stats/images/team_logos/' %}{{ match.home_team.logo }}" width="30" class="mb-1 d-block mx-auto">
+                        {% include "stats/partials/team_logo.html" with team=match.home_team size=30 extra_class="mb-1 d-block mx-auto" %}
                         <span class="fw-bold small d-block text-truncate">{{ match.home_team.name }}</span>
                     </div>
-                    <div class="bg-dark text-white rounded-3 px-3 py-1 fw-bold h5 mb-0">
-                        {{ match.home_score }} - {{ match.away_score }}
+                    <div class="text-center">
+                        <div class="bg-dark text-white rounded-3 px-3 py-1 fw-bold h5 mb-1">{{ match.home_score }} - {{ match.away_score }}</div>
+                        <small class="text-muted">{{ match.date|date:"d M" }}</small>
                     </div>
                     <div class="text-center" style="width: 35%;">
-                        <img src="{% static 'stats/images/team_logos/' %}{{ match.away_team.logo }}" width="30" class="mb-1 d-block mx-auto">
+                        {% include "stats/partials/team_logo.html" with team=match.away_team size=30 extra_class="mb-1 d-block mx-auto" %}
                         <span class="fw-bold small d-block text-truncate">{{ match.away_team.name }}</span>
                     </div>
                 </div>
-            </div>
+            </a>
+            {% empty %}
+            <div class="alert alert-light border">No results yet.</div>
             {% endfor %}
 
-            <!-- Upcoming Fixtures -->
-            <h6 class="text-uppercase fw-bold text-muted mt-4 mb-3 small">Upcoming Fixtures</h6>
+            <h2 class="h6 text-uppercase fw-bold text-muted mt-4 mb-3">Upcoming Fixtures</h2>
             {% for match in fixtures %}
-            <div class="card border-0 shadow-sm mb-2 rounded-4">
-                <a href="{% url 'match_detail' match.id %}" class="btn btn-sm btn-primary">
-                    Match Details
-                </a>
-
+            <a href="{% url 'match_detail' match.pk %}" class="card border-0 shadow-sm mb-2 rounded-4 text-decoration-none text-dark">
                 <div class="card-body p-3">
                     <div class="row align-items-center">
                         <div class="col-5 text-end fw-bold small text-truncate">{{ match.home_team.name }}</div>
@@ -48,20 +45,22 @@
                     </div>
                     <hr class="my-2 opacity-10">
                     <div class="d-flex justify-content-between align-items-center small text-muted">
-                        <span>📅 {{ match.date|date:"D, d M" }}</span>
-                        <span>🕒 {{ match.date|time:"H:i" }}</span>
-                        <span>📍 {{ match.venue|default:"Venue TBD" }}</span>
+                        <span><i class="bi bi-calendar-event"></i> {{ match.date|date:"D, d M" }}</span>
+                        <span><i class="bi bi-clock"></i> {{ match.time|time:"H:i" }}</span>
+                        <span class="text-truncate ms-2"><i class="bi bi-geo-alt"></i> {{ match.venue|default:"Venue TBC" }}</span>
                     </div>
                 </div>
-            </div>
+            </a>
+            {% empty %}
+            <div class="alert alert-light border">No fixtures scheduled.</div>
             {% endfor %}
         </div>
 
-        <!-- Sidebar: Mini Table -->
+        <!-- Sidebar: mini table and player leaders -->
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                 <div class="card-header bg-white border-0 py-3">
-                    <h6 class="text-uppercase fw-bold text-muted mb-0 small">League Snapshot</h6>
+                    <h2 class="h6 text-uppercase fw-bold text-muted mb-0">League Snapshot</h2>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover mb-0 align-middle">
@@ -78,15 +77,11 @@
                             <tr class="small">
                                 <td class="ps-3">{{ forloop.counter }}</td>
                                 <td class="fw-bold">
-                                    <div class="d-flex align-items-center">
-                                        <!-- 1. The Logo Container -->
-                                        <div class="logo-container me-2">
-                                            <img src="{% static 'stats/images/team_logos/' %}{{ team.logo }}" alt="team logo" class="team-logo">
-                                        </div>
+                                    <a href="{% url 'team_detail' team.pk %}" class="d-flex align-items-center text-decoration-none text-dark">
+                                        <span class="logo-container me-2">{% include "stats/partials/team_logo.html" with team=team size=24 %}</span>
                                         <span class="team-name-cell">{{ team.name }}</span>
-                                    </div>
+                                    </a>
                                 </td>
-
                                 <td>{{ team.played }}</td>
                                 <td class="text-end pe-3"><strong>{{ team.points }}</strong></td>
                             </tr>
@@ -98,76 +93,40 @@
                     <a href="{% url 'standings' %}" class="btn btn-outline-primary btn-sm w-100 rounded-pill">View Full Table</a>
                 </div>
             </div>
-        </div>
 
-    </div>
-</div>
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mt-4" id="leaders">
+                <div class="card-header bg-white border-0 py-3">
+                    <h2 class="h6 text-uppercase fw-bold text-muted mb-0">Player Leaders</h2>
+                </div>
 
-<!-- Inside the Sidebar Column (col-lg-4) -->
-<!-- Player Stats Card -->
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden mt-4">
-    <div class="card-header bg-white border-0 py-3">
-        <h6 class="text-uppercase fw-bold text-muted mb-0 small">Player & Team Leaders</h6>
-    </div>
+                <div class="px-3 pb-3">
+                    <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill" id="leaderboardTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active rounded-pill py-1 small fw-bold" data-bs-toggle="pill" data-bs-target="#tab-goals" type="button" role="tab">Goals</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link rounded-pill py-1 small fw-bold" data-bs-toggle="pill" data-bs-target="#tab-assists" type="button" role="tab">Assists</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link rounded-pill py-1 small fw-bold" data-bs-toggle="pill" data-bs-target="#tab-sheets" type="button" role="tab">Clean sheets</button>
+                        </li>
+                    </ul>
+                </div>
 
-    <!-- The Switcher (Pills) -->
-    <div class="px-3 pb-3">
-        <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill" id="leaderboardTabs" role="tablist">
-            <li class="nav-item">
-                <button class="nav-link active rounded-pill py-1 small fw-bold" data-bs-toggle="pill" data-bs-target="#tab-goals">Goals</button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link rounded-pill py-1 small fw-bold" data-bs-toggle="pill" data-bs-target="#tab-assists">Assists</button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link rounded-pill py-1 small fw-bold" data-bs-toggle="pill" data-bs-target="#tab-sheets">Shutouts</button>
-            </li>
-        </ul>
-    </div>
-
-    <div class="tab-content">
-        <!-- 1. GOALS -->
-        <div class="tab-pane fade show active" id="tab-goals">
-            <table class="table table-hover mb-0 small">
-                <thead class="table-light">
-                    <tr><th class="ps-3">Player</th><th class="text-end pe-3">G</th></tr>
-                </thead>
-                <tbody>
-                    {% for player in top_scorers %}
-                    <tr>
-                        <td class="ps-3"><strong>{{ player.name }}</strong><br><span class="text-muted tiny">{{ player.team.name }}</span></td>
-                        <td class="text-end pe-3 fw-bold text-primary">{{ player.goals }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <!-- 2. ASSISTS (Coming Soon style) -->
-        <div class="tab-pane fade" id="tab-assists">
-            <div class="text-center py-5 text-muted">
-                <p class="mb-0 fw-bold">Assists coming soon</p>
-                <small>Tracking in progress...</small>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tab-goals" role="tabpanel">
+                        {% include "stats/partials/leader_table.html" with players=top_scorers heading="G" stat="goals_count" empty="No goals recorded yet." colour="text-primary" %}
+                    </div>
+                    <div class="tab-pane fade" id="tab-assists" role="tabpanel">
+                        {% include "stats/partials/leader_table.html" with players=top_assists heading="A" stat="assists_count" empty="No assists recorded yet." colour="text-primary" %}
+                    </div>
+                    <div class="tab-pane fade" id="tab-sheets" role="tabpanel">
+                        {% include "stats/partials/leader_table.html" with players=clean_sheets heading="CS" stat="clean_sheets_count" empty="No clean sheets recorded yet." colour="text-success" %}
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- 3. CLEAN SHEETS -->
-        <div class="tab-pane fade" id="tab-sheets">
-            <table class="table table-hover mb-0 small">
-                <thead class="table-light">
-                    <tr><th class="ps-3">Club / Goalkeeper</th><th class="text-end pe-3">CS</th></tr>
-                </thead>
-                <tbody>
-                    {% for player in clean_sheets %}
-                    <tr>
-                        <td class="ps-3"><strong>{{ player.name }}</strong><br><span class="text-muted tiny">{{ player.team.name }}</span></td>
-                        <td class="text-end pe-3 fw-bold text-success">{{ player.clean_sheets_count|default:0 }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
     </div>
 </div>
-
 {% endblock %}

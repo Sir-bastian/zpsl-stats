@@ -1,9 +1,10 @@
 from django.apps import AppConfig
 
+
 class StatsConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'stats'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "stats"
 
     def ready(self):
-        import stats.signals 
-        # This ensures that the signal handlers are connected when the app is ready, preventing issues with circular imports.
+        # Connect the signal handlers once Django has loaded every model.
+        from . import signals  # noqa: F401

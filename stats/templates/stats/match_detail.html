@@ -1,105 +1,73 @@
 {% extends "stats/base.html" %}
-{% load static %}
+
+{% block title %}{{ match.home_team.name }} vs {{ match.away_team.name }} · ZPSL Stats Hub{% endblock %}
 
 {% block content %}
 <div class="container py-4">
-    <!-- Match Scoreboard Card -->
     <div class="card shadow border-0 overflow-hidden mb-4">
         <div class="card-body bg-light text-black py-5">
             <div class="row align-items-center text-center">
-                <!-- Home Team -->
                 <div class="col-4">
-                    {% if match.home_team.logo %}
-                        <img src="{% static 'stats/images/team_logos/' %}{{ match.home_team.logo }}" alt="logo" style="width: 70px;" class="mb-2">
-                    {% endif %}
-                    <h3 class="fw-bold h5 mb-0">{{ match.home_team.name }}</h3>
+                    <a href="{% url 'team_detail' match.home_team.pk %}" class="text-decoration-none text-dark">
+                        {% include "stats/partials/team_logo.html" with team=match.home_team size=70 extra_class="mb-2" %}
+                        <h2 class="fw-bold h5 mb-0">{{ match.home_team.name }}</h2>
+                    </a>
                 </div>
 
-                <!-- Score & Status -->
                 <div class="col-4">
                     <div class="display-4 fw-bold mb-1">
-                        {{ match.home_score }} - {{ match.away_score }}
+                        {% if is_finished or is_live %}{{ match.home_score }} - {{ match.away_score }}{% else %}vs{% endif %}
                     </div>
-                    <div class="small text-uppercase tracking-wider">
+                    <div class="small text-uppercase">
                         {% if is_live %}
-                            <span class="badge bg-danger pulse">Live</span>
+                            <span class="badge bg-danger">Live</span>
                         {% elif is_finished %}
                             <span class="text-muted">Full Time</span>
                         {% else %}
-                            <span class="text-info">
-                                {{ match.match_status|capfirst }}
-                            </span>
+                            <span class="text-info">{{ match.get_match_status_display }}</span>
                         {% endif %}
                     </div>
                 </div>
 
-                <!-- Away Team -->
                 <div class="col-4">
-                    {% if match.away_team.logo %}
-                        <img src="{% static 'stats/images/team_logos/' %}{{ match.away_team.logo }}" alt="logo" style="width: 70px;" class="mb-2">
-                    {% endif %}
-                    <h3 class="fw-bold h5 mb-0">{{ match.away_team.name }}</h3>
+                    <a href="{% url 'team_detail' match.away_team.pk %}" class="text-decoration-none text-dark">
+                        {% include "stats/partials/team_logo.html" with team=match.away_team size=70 extra_class="mb-2" %}
+                        <h2 class="fw-bold h5 mb-0">{{ match.away_team.name }}</h2>
+                    </a>
                 </div>
             </div>
         </div>
 
-        <!-- Match Info Bar -->
         <div class="bg-light border-bottom py-2 px-3 small text-center text-muted">
-            <i class="bi bi-calendar-event"></i> {{ match.date }} &nbsp;|&nbsp; 
-            <i class="bi bi-clock"></i> {{ match.time }} &nbsp;|&nbsp; 
-            <i class="bi bi-geo-alt"></i> {{ match.venue }}
+            <i class="bi bi-calendar-event"></i> {{ match.date|date:"D, d M Y" }} &nbsp;|&nbsp;
+            <i class="bi bi-clock"></i> {{ match.time|time:"H:i" }} &nbsp;|&nbsp;
+            <i class="bi bi-geo-alt"></i> {{ match.venue|default:"Venue TBC" }}
         </div>
 
-        <!-- Events List -->
+        {% if is_finished or is_live %}
         <div class="card-footer bg-white p-0">
             <div class="row g-0">
-                <!-- Home Events -->
                 <div class="col-6 border-end p-3 text-end">
                     {% for event in home_events %}
-                        <div class="mb-2">
-                            <span class="fw-bold">{{ event.player.name }}</span>
-                            <small class="text-muted">{{ event.minute }}'</small>
-                            <span class="ms-1">
-                                {% if event.event_type == 'GOAL' %}⚽
-                                {% elif event.event_type == 'PENALTY' %}🥅
-                                {% elif event.event_type == 'YELLOW' %}🟨
-                                {% elif event.event_type == 'RED' %}🟥
-                                {% elif event.event_type == 'OWN_GOAL' %}🔄
-                                {% endif %}
-                            </span>
-                        </div>
-                    {% empty %}
-                        {% if is_finished or is_live %}<small class="text-muted"></small>{% endif %}
+                        {% include "stats/partials/match_event.html" with event=event align="end" %}
                     {% endfor %}
                 </div>
-
-                <!-- Away Events -->
                 <div class="col-6 p-3 text-start">
                     {% for event in away_events %}
-                        <div class="mb-2">
-                            <span class="me-1">
-                                {% if event.event_type == 'GOAL' %}⚽
-                                {% elif event.event_type == 'PENALTY' %}🥅
-                                {% elif event.event_type == 'YELLOW' %}🟨
-                                {% elif event.event_type == 'RED' %}🟥
-                                {% elif event.event_type == 'OWN_GOAL' %}🔄
-                                {% endif %}
-                            </span>
-                            <span class="fw-bold">{{ event.player.name }}</span>
-                            <small class="text-muted">{{ event.minute }}'</small>
-                        </div>
-                    {% empty %}
-                        {% if is_finished or is_live %}<small class="text-muted"></small>{% endif %}
+                        {% include "stats/partials/match_event.html" with event=event align="start" %}
                     {% endfor %}
                 </div>
             </div>
+            {% if not home_events and not away_events %}
+                <p class="text-center text-muted small pb-3 mb-0">Match events not yet confirmed.</p>
+            {% endif %}
         </div>
+        {% endif %}
     </div>
 
-    <!-- Return Link -->
     <div class="text-center">
-        <a href="{% url 'standings' %}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left"></i> Back to Standings
+        <a href="{% url 'results_and_fixtures' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i> Back to Results &amp; Fixtures
         </a>
     </div>
 </div>
