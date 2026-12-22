@@ -1,0 +1,6 @@
+{% comment %}
+A club badge. Usage:
+    {% include "stats/partials/team_logo.html" with team=match.home_team size=30 %}
+Optional: extra_class="mb-1 d-block mx-auto"
+Shows a grey circle with a shield icon when the club has no badge.
+{% endcomment %}{% load stats_extras %}{% with url=team|logo_url px=size|default:24 %}{% if url %}<img src="{{ url }}" alt="{{ team.name }} badge" width="{{ px }}" height="{{ px }}" class="team-badge {{ extra_class }}" loading="lazy">{% else %}<span class="team-badge-placeholder {{ extra_class }}" style="width: {{ px }}px; height: {{ px }}px;" aria-hidden="true"><i class="bi bi-shield"></i></span>{% endif %}{% endwith %}

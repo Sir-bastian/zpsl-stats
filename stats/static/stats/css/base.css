@@ -1,40 +1,30 @@
-/* Custom Header Styling */
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+/* Shared styles for every page (loaded by base.html). */
+:root {
+    --brand-red: #d40000;
+    --brand-gold: #f1b434;
+    --brand-black: #1a1a1a;
 }
 
-.grayscale-filter {
-    filter: grayscale(100%) brightness(200%);
-    opacity: 0.6;
-    transition: 0.3s;
-}
-.grayscale-filter:hover {
-    filter: grayscale(0%);
-    opacity: 1;
-}
+body { background-color: whitesmoke; }
 
-/* Micro-interactions */
-.nav-link {
-    transition: color 0.2s ease-in-out;
-}
-.nav-link:hover {
-    color: var(--castle-red) !important;
-}
+.navbar-brand { font-weight: bold; color: var(--brand-gold) !important; }
 
-.ticker-item {
-    transition: transform 0.2s;
-    cursor: pointer;
-}
-.ticker-item:hover {
-    transform: scale(1.05);
-    color: var(--castle-gold);
-}
+.nav-link { transition: color 0.2s ease-in-out; }
+.nav-link:hover { color: var(--brand-red) !important; }
 
-/* Sticky Tiers */
-.sticky-top {
-    z-index: 1020;
+.sticky-top { z-index: 1020; }
+
+/* The clubs dropdown can be long: let it scroll. */
+.clubs-menu { max-height: 70vh; overflow-y: auto; }
+
+/* Club badges everywhere: keep their shape inside a fixed box. */
+.team-badge { object-fit: contain; flex-shrink: 0; }
+.team-badge-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #e9ecef;
+    color: #6c757d;
+    border-radius: 50%;
+    flex-shrink: 0;
 }

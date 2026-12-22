@@ -1,0 +1,10 @@
+# Tools for developing the project. NOT installed on the live server.
+# Install with:  pip install -r requirements-dev.txt
+-r requirements.txt
+
+# Pre-commit hooks (secret scanning before every commit)
+pre-commit==4.7.0
+
+# Building PDFs from Markdown docs (scripts/build_pdf.py)
+markdown==3.11.4
+weasyprint==70.0

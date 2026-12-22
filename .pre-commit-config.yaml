@@ -1,0 +1,31 @@
+# Checks that run automatically on YOUR computer before every `git commit`.
+# If a check fails, the commit is stopped so you can fix the problem first.
+#
+# One-time setup (already done on Sir-bastian's WSL machine):
+#     pip install -r requirements-dev.txt
+#     ./scripts/install_gitleaks.sh
+#     pre-commit install
+# Run all checks by hand:
+#     pre-commit run --all-files
+
+repos:
+  # Secret scanner: stops a commit that contains a password, key or token.
+  # Uses the gitleaks program installed by scripts/install_gitleaks.sh.
+  # If gitleaks is not installed, the commit is blocked (safe default).
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (secret scan of staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --verbose --no-banner
+        language: system
+        pass_filenames: false
+
+  # General safety checks.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key       # SSH / TLS private keys
+      - id: check-added-large-files  # nothing over 2 MB by accident (e.g. a database dump)
+        args: ["--maxkb=2048"]
+      - id: check-merge-conflict     # leftover <<<<<<< markers
+      - id: check-yaml

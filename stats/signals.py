@@ -1,61 +1,51 @@
-from django.db.models.signals import post_save, post_delete
+"""Automatic reactions to database changes ("signals").
+
+These stay thin: they only decide WHEN to recalculate, and call the services
+in stats/services/ to do the actual maths.
+
+- A match is saved or deleted  -> refresh the table rows of every club involved,
+  including clubs that were in the match BEFORE an edit (e.g. the wrong team was
+  picked and then corrected), and whatever the new status is.
+- A match event is saved or deleted -> recount that match's score (which also
+  refreshes both clubs' table rows).
+
+`raw=True` means Django is loading a fixture file (`loaddata`); we skip work then
+and you run `python manage.py recalculate_standings` afterwards.
+"""
+
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
-from .models import MatchEvent, Match
-from django.db.models import Q
-from .services import update_team_standings
 
-@receiver([post_save, post_delete], sender=MatchEvent)
-def update_match_score(sender, instance, **kwargs):
-    """
-    The 'Brain': Every time an event is saved or deleted, 
-    recalculate the score for the associated match.
-    """
-    match = instance.match
-    
-    # Logic for Home Team Goals
-    # Includes: Home player scoring OR Away player scoring an Own Goal
-    home_goals = MatchEvent.objects.filter(
-        Q(match=match, event_type='GOAL', player__team=match.home_team) |
-        Q(match=match, event_type='PENALTY', player__team=match.home_team) |
-        Q(match=match, event_type='OWN_GOAL', player__team=match.away_team)
-    ).count()
+from .models import Match, MatchEvent
+from .services.scoring import refresh_match_score
+from .services.standings import recalculate_teams
 
-    # Logic for Away Team Goals
-    # Includes: Away player scoring OR Home player scoring an Own Goal
-    away_goals = MatchEvent.objects.filter(
-        Q(match=match, event_type='GOAL', player__team=match.away_team) |
-        Q(match=match, event_type='PENALTY', player__team=match.away_team) |
-        Q(match=match, event_type='OWN_GOAL', player__team=match.home_team)
-    ).count()
 
-    # Update the match fields and save
-    match.home_score = home_goals
-    match.away_score = away_goals
-    match.save(update_fields=['home_score', 'away_score'])  # This will trigger the post_save signal for Match, which will update standings
+@receiver(pre_save, sender=Match)
+def remember_previous_teams(sender, instance, raw=False, **kwargs):
+    instance._previous_team_ids = set()
+    if raw or instance.pk is None:
+        return
+    previous = Match.objects.filter(pk=instance.pk).values_list("home_team_id", "away_team_id").first()
+    if previous:
+        instance._previous_team_ids = set(previous)
+
 
 @receiver(post_save, sender=Match)
-def update_standings_on_match_save(sender, instance, **kwargs):
-    """
-    Automatically triggers a standings refresh for both teams 
-    whenever a match is saved as 'FINISHED'.
-    """
-    if instance.match_status == 'FINISHED':
-        update_team_standings(instance.home_team)
-        update_team_standings(instance.away_team)
+def refresh_standings_after_match_save(sender, instance, raw=False, **kwargs):
+    if raw:
+        return
+    recalculate_teams(instance.team_ids | getattr(instance, "_previous_team_ids", set()))
 
 
 @receiver(post_delete, sender=Match)
-def update_standings_on_match_delete(sender, instance, **kwargs):
-    """
-    Ensures that if a match is deleted, the team's 'Played' count 
-    and other stats are recalculated immediately. Only triggers a recalculation if the match being
-    deleted actually had impact on the log table
-    """
-    if instance.match_status == 'FINISHED':
-        update_team_standings(instance.home_team)
-        update_team_standings(instance.away_team)
-        # If it was scheduled or live, we do othing, No impact, no wasted CPU power.
-    else:
-        # Check if the 'finished' stats are still lingering in the team model.
-        update_team_standings(instance.home_team)
-        update_team_standings(instance.away_team)
+def refresh_standings_after_match_delete(sender, instance, **kwargs):
+    recalculate_teams(instance.team_ids)
+
+
+@receiver(post_save, sender=MatchEvent)
+@receiver(post_delete, sender=MatchEvent)
+def refresh_score_after_event_change(sender, instance, raw=False, **kwargs):
+    if raw:
+        return
+    refresh_match_score(instance.match_id)
