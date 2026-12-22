@@ -4,11 +4,12 @@
 
 {% block content %}
 <div class="container py-4">
+    <p class="text-muted small mb-2">{{ match.season.competition.name }} {{ match.season.name }}</p>
     <div class="card shadow border-0 overflow-hidden mb-4">
         <div class="card-body bg-light text-black py-5">
             <div class="row align-items-center text-center">
                 <div class="col-4">
-                    <a href="{% url 'team_detail' match.home_team.pk %}" class="text-decoration-none text-dark">
+                    <a href="{% url 'team_detail' match.home_team.pk %}{{ season_query }}" class="text-decoration-none text-dark">
                         {% include "stats/partials/team_logo.html" with team=match.home_team size=70 extra_class="mb-2" %}
                         <h2 class="fw-bold h5 mb-0">{{ match.home_team.name }}</h2>
                     </a>
@@ -30,7 +31,7 @@
                 </div>
 
                 <div class="col-4">
-                    <a href="{% url 'team_detail' match.away_team.pk %}" class="text-decoration-none text-dark">
+                    <a href="{% url 'team_detail' match.away_team.pk %}{{ season_query }}" class="text-decoration-none text-dark">
                         {% include "stats/partials/team_logo.html" with team=match.away_team size=70 extra_class="mb-2" %}
                         <h2 class="fw-bold h5 mb-0">{{ match.away_team.name }}</h2>
                     </a>
@@ -66,7 +67,7 @@
     </div>
 
     <div class="text-center">
-        <a href="{% url 'results_and_fixtures' %}" class="btn btn-outline-secondary btn-sm">
+        <a href="{% url 'results_and_fixtures' %}{{ season_query }}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-left"></i> Back to Results &amp; Fixtures
         </a>
     </div>

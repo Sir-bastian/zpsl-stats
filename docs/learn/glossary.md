@@ -18,7 +18,7 @@ Short for **Continuous Integration**: GitHub automatically runs the tests and ch
 One saved snapshot of the code, with a message describing what changed.
 
 ### Context processor
-A function that gives *every* page some data automatically. Ours gives every page the list of clubs for the menu.
+A function that gives *every* page some data automatically. Ours gives every page the chosen season, the season menu and the list of clubs in that season.
 
 ### CSS
 The language that controls how a page *looks*: colours, sizes, spacing. Our CSS files are in `stats/static/stats/css/`.
@@ -26,11 +26,17 @@ The language that controls how a page *looks*: colours, sizes, spacing. Our CSS 
 ### Data migration
 A [migration](#migration) that changes the *data* rather than the table layout. For example, filling in the new `team` field on old match events.
 
+### Database constraint
+A rule the database itself enforces, whatever the code does. For example: "a club can only be listed once in a season" or "only one current season per competition". If anything tries to break the rule, the database refuses to save.
+
+### Dataclass
+A simple Python box for related values, with a name for each one. A `TableRow` is a dataclass holding one club's played, won, drawn, lost, goals and points.
+
 ### Debug mode
 A setting that makes Django show detailed error pages. Great on your computer, dangerous on the live site (it reveals the inside of the code). Always off in production.
 
 ### Denormalised data
-Storing a calculated answer so it doesn't have to be recalculated every time. For example, saving each club's points on the Team row. It's faster, but must be kept up to date (that's what [signals](#signal) do).
+Storing a calculated answer so it doesn't have to be recalculated every time. For example, saving each club's points on the Team row. It can be faster, but it must be kept up to date, and it can go stale. Phase 0 stored the table like this; since seasons arrived, the table is calculated live instead (see [chapter 03](03-how-the-league-table-is-calculated.md)).
 
 ### Deploy
 Putting a new version of the code onto the server so people can use it.
@@ -52,6 +58,9 @@ A program that scans code and git history for secrets (passwords, keys, tokens).
 
 ### HTTPS
 The secure, encrypted version of web addresses (the padlock in the browser). Production forces every visitor onto HTTPS.
+
+### Lazy
+Not doing work until it's actually needed. The season menu is "lazy": the database is only asked for the list of seasons if the page really shows the menu (the admin pages never do).
 
 ### Management command
 A command you run with `python manage.py <name>`. We added `recalculate_standings` and `ensure_superuser`.
@@ -83,6 +92,9 @@ One question to the database, such as "give me all finished matches". Fewer quer
 ### Query budget
 The maximum number of queries a page is allowed. Tests fail if a page goes over it.
 
+### Query string
+The part of a web address after the `?`, such as `?season=psl-2026`. It passes extra choices to the page. Because it's part of the address, a shared link opens exactly the same view for everyone.
+
 ### Secret key
 Django's `SECRET_KEY`: a long random value used to sign login cookies. Anyone who knows it could fake an admin login, so it must stay secret.
 
@@ -90,7 +102,10 @@ Django's `SECRET_KEY`: a long random value used to sign login cookies. Anyone wh
 A plain Python function that does football maths, such as the league table or top scorers. All services live in `stats/services/`.
 
 ### Signal
-Django's "when this happens, also do that". For example: when a match is saved, recalculate both clubs' table numbers.
+Django's "when this happens, also do that". For example: when a goal is added to a match, recount that match's score.
+
+### Slug
+A short, web-address-friendly name: lowercase, with dashes instead of spaces. "PSL 2026" becomes `psl-2026`.
 
 ### Static files
 Files that are sent to the browser as they are, such as CSS and club badges. In production they're collected into one folder (`collectstatic`) and given fingerprinted names like `base.1166e8212524.css`, so browsers always get the newest version.
@@ -99,7 +114,7 @@ Files that are sent to the browser as they are, such as CSS and club badges. In 
 An HTML layout with blanks (`{{ team.name }}`) that Django fills in to make a page.
 
 ### Transaction
-A group of database changes that succeed or fail **together**. If recalculating two clubs fails halfway, neither is changed, so the table is never half-updated.
+A group of database changes that succeed or fail **together**. If a change fails halfway, nothing is changed, so the data is never left half-updated.
 
 ### URL
 A web address, like `/standings/`. `urls.py` decides which view handles each one.

@@ -14,8 +14,6 @@ from django.db import transaction
 
 from stats.models import Match, MatchEvent
 
-from .standings import recalculate_teams
-
 
 def goals_for_each_side(match_id: int, home_team_id: int, away_team_id: int) -> tuple[int, int]:
     """(home goals, away goals) counted from the match's events.
@@ -51,7 +49,8 @@ def fill_missing_event_teams() -> int:
 
 
 def refresh_match_score(match_id: int) -> None:
-    """Recount a match's score from its events, then refresh both clubs' table rows."""
+    """Recount a match's score from its events. (The table is calculated live, so it
+    picks up the new score automatically.)"""
     teams = Match.objects.filter(pk=match_id).values_list("home_team_id", "away_team_id").first()
     if teams is None:
         return  # The match is being deleted; nothing to update.
@@ -60,7 +59,6 @@ def refresh_match_score(match_id: int) -> None:
         home, away = goals_for_each_side(match_id, home_team_id, away_team_id)
         # .update() writes straight to the database without re-running the Match signals.
         Match.objects.filter(pk=match_id).update(home_score=home, away_score=away)
-        recalculate_teams([home_team_id, away_team_id])
 
 
 @dataclass

@@ -211,7 +211,7 @@ A feature counts as **done** only when every box is ticked:
 
 ```
 Dec 21 ──── Dec 24   Phase 0  Foundation & safety
-Dec 26 ──── Jan 06   Phase 1  Data model rebuild
+Dec 22 ──── Jan 09   Phase 1  Data model rebuild (started early; grew with full cup support)
 Jan 07 ──── Jan 20   Phase 2  Data entry tools
 Jan 21 ──── Feb 06   Phase 3  Fan pages
 Feb 07 ──── Feb 18   Phase 4  Volunteers & launch prep
@@ -225,28 +225,42 @@ The order matters. The things that *must* work on matchday 1 (correct data and f
 
 **Goal:** make the site safe and give us a solid base to build on.
 
-- [ ] **Change the admin password** (the old one was visible in public GitHub history) and generate a new secret key. *Your task: follow [operations/reset-admin-password.md](operations/reset-admin-password.md) and [operations/render-production-setup.md](operations/render-production-setup.md).*
+- [x] **Change the admin password** (the old one was visible in public GitHub history) and generate a new secret key. *Your task: follow [operations/reset-admin-password.md](operations/reset-admin-password.md) and [operations/render-production-setup.md](operations/render-production-setup.md).*
 - [x] Move secret settings out of the code into environment variables; turn off debug mode on the live site.
 - [x] Production refuses to start without its real database, so it can never silently use a throwaway one.
 - [x] Turn on Django's security settings (HTTPS only, secure cookies).
 - [x] Convert `requirements.txt` and the backup file to UTF-8 (they're currently UTF-16, which breaks tools).
 - [x] Remove or rewrite `createsuperuser.py` so it reads from environment variables.
 - [x] Set up automated tests and CI on GitHub.
-- [ ] Set up the staging site and Neon staging database. *Your task: [operations/render-production-setup.md, step 5](operations/render-production-setup.md).*
+- [x] Set up the staging site and Neon staging database. *Your task: [operations/render-production-setup.md, step 5](operations/render-production-setup.md).*
 - [x] Put the Render build settings into the repo, so deploys can be repeated by anyone.
 - [x] Fix the two crash bugs (match page with a deleted player; adding a team in the admin).
 - [x] Create the `docs/learn/`, `docs/learn/glossary.md` and `docs/testing/` skeletons, and rewrite the README.
 - [x] *Added on 21 Dec:* split the code into one-job-per-file packages, fix **all** known bugs from the review (each with a test), add secret scanning (pre-commit hook + CI), harden `.gitignore`, and write `docs/operations/`.
-- [ ] *Your task:* turn on GitHub push protection ([operations/github-push-protection.md](operations/github-push-protection.md)).
+- [x] *Your task:* turn on GitHub push protection ([operations/github-push-protection.md](operations/github-push-protection.md)).
 
 **Done when:** the live site is secure, tests run automatically on every push, and staging works.
 
-### Phase 1: Data model rebuild (26 Dec – 6 Jan)
+✔ **Phase 0 finished on 22 Dec 2026** (merged as pull request #1).
 
-**Goal:** reshape the database so it can hold everything a real matchday produces, across many seasons, without the numbers ever going wrong.
+### Phase 1: Data model rebuild (22 Dec – 9 Jan)
 
-- [ ] **Seasons:** every match, table and stat belongs to a season.
-- [ ] **Teams per season,** including promotion, relegation and **point deductions** (with reason and date).
+**Goal:** reshape the database so it can hold everything a real matchday produces, across many seasons and competitions, without the numbers ever going wrong.
+
+Phase 1 is built in **five branches**, each tested by you on staging before the next is merged:
+
+| # | Branch | Contents | Status |
+|---|---|---|---|
+| 1 | `feature/competitions-seasons` | Competitions, seasons, clubs per season, deductions, the season switcher | Built: **test it on staging** ([test 08](testing/08-competitions-and-seasons.md)) |
+| 2 | `feature/match-rebuild` | Matchweeks, cup stages and ties, venues, referees, statuses, the official score, source and verification | Next |
+| 3 | `feature/player-registrations` | Which club each player was registered with, per season | |
+| 4 | `feature/lineups-events` | Lineups, full events, the assist on the goal, score checks, completeness | |
+| 5 | `feature/standings-engine` | Configurable tiebreakers (head-to-head), awarded results, clean sheets from lineups | |
+
+- [x] **Competitions:** leagues and cups. Every season belongs to one competition, so cup matches never reach the league table. The PSL, Chibuku Cup and Munhumutapa Cup are set up.
+- [x] **Seasons:** every match, table and stat belongs to a season, and a **season switcher** changes the whole site.
+- [x] **Teams per season,** including promotion, relegation and **point deductions** (with reason and date).
+- [ ] **Full cup support:** stages (groups, named rounds), one- or two-legged ties, extra time and penalty shootouts. Every format rule is a setting, because the cup formats are still being researched.
 - [ ] **Matchweeks** (rounds), **venues** and **referees and match officials**.
 - [ ] **Matches** get:
   - an official score typed by the admin;
@@ -265,7 +279,7 @@ The order matters. The things that *must* work on matchday 1 (correct data and f
   - Each event stores **the club the player played for in that match**.
 - [ ] **Score check:** events can be fewer than the score (flagged as incomplete) but never more.
 - [ ] **New standings engine** with configurable tiebreakers, deductions and awarded results, covered by thorough tests.
-- [ ] Move the existing 54 matches into the 2026 season, labelled *unverified*.
+- [x] Move the existing 54 matches into the 2026 season. (*Unverified* labels arrive with the verification field in branch 2.)
 
 **Done when:** the table is provably correct in every edge case we can think of, with tests to prove it.
 
@@ -334,7 +348,8 @@ These run alongside the build:
 | Task | By when | Notes |
 |---|---|---|
 | Change the admin password on the live site | **Phase 0 (now)** | Claude will walk you through it |
-| Research the official **tiebreaker order** | Before Phase 1 ends (6 Jan) | The code makes it a setting, so your answer just fills it in |
+| Research the official **tiebreaker order** | Before Phase 1 ends (9 Jan) | The code makes it a setting, so your answer just fills it in |
+| Research the **Chibuku Cup** and **Munhumutapa Cup** formats | When you can (before recording a cup) | Teams, groups or straight knockout, one or two legs, extra time, penalties. All settings, so nothing waits on it |
 | Enter **2026 season data** | At least half by February, all of it eventually | Mostly through spreadsheets and the CSV import (Phase 2) |
 | Choose usable **sports data sites** for 2026 scraping | Phase 2 | Claude researches the options and their terms of use; you decide |
 | Recruit **volunteers** | Before Phase 4 | They'll need accounts in Phase 4 |
@@ -475,7 +490,7 @@ Everything here comes **after** the core launch scope. The groups show rough tim
 - **Offline-friendly / installable app (PWA):** the site can be "installed" on a phone and loads fast on poor connections.
 - **Notifications** for a fan's chosen team's results.
 - **Shona and Ndebele translations.**
-- **Other competitions:** Chibuku Super Cup, Division One leagues (where promoted teams come from), the women's league.
+- **Other competitions:** Division One leagues (where promoted teams come from) and the women's league. (The Chibuku Cup and Munhumutapa Cup are already part of Phase 1.)
 - **Sponsor placements** done tastefully, once there's an audience.
 - **Live scores:** only if reliable live information ever becomes available (it isn't today, so this is last on the list).
 
@@ -535,3 +550,10 @@ Decisions we've made, so we never have to argue them twice. Add a row whenever a
 | 2026-12-21 | Old leaked password and secret key are changed, not erased from git history | Rewriting public history doesn't remove copies; changing makes them useless |
 | 2026-12-21 | `zpsl_backup.json` is no longer tracked by git | Database dumps can hold private data |
 | 2026-12-21 | Match events store the club the player played for in that match (`team`) | A transfer must never change an old result |
+| 2026-12-22 | Phase 1 starts early, on 22 Dec, in five branches | Use the time well; small branches are easier to test |
+| 2026-12-22 | A Competition model now: a competition has many seasons, and each season belongs to exactly one competition | Cheap now, expensive once 2027 data exists; keeps cups out of the league table |
+| 2026-12-22 | Full cup support in Phase 1 (stages, ties, extra time, shootouts), not just the container | "Get it right the first time", so after launch we improve instead of rebuilding |
+| 2026-12-22 | Tracked cups: Chibuku Cup and Munhumutapa Cup; their formats are settings, filled in after research | The formats aren't known yet |
+| 2026-12-22 | The league table is calculated live per season, never stored | Can't go stale; correct for every season; only three database questions |
+| 2026-12-22 | The chosen season goes in the web address (`?season=psl-2026`), not a cookie | Shared links show the same season to everyone; works with caching later |
+| 2026-12-22 | Back up the live database (a Neon branch) before merging any branch with migrations | The live data is the one thing we can't recreate |

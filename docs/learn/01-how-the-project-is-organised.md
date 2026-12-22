@@ -39,8 +39,10 @@ zpsl-stats/
 │
 ├── stats/                     ← the app: everything about football data
 │   ├── models/                ← WHAT we store (one file per table)
+│   │   ├── competition.py  season.py  season_team.py  point_deduction.py
 │   │   ├── team.py  player.py  match.py  match_event.py
-│   ├── services/              ← the BRAIN: all football maths
+│   ├── services/              ← the BRAIN: all football logic
+│   │   ├── seasons.py         ← which season a page shows (the season switcher)
 │   │   ├── standings.py       ← league table, form, table position
 │   │   ├── scoring.py         ← scores from goal events, events per side
 │   │   └── leaderboards.py    ← top scorers, assists, clean sheets, squad goals
@@ -51,7 +53,7 @@ zpsl-stats/
 │   │   └── partials/          ← small reusable pieces (club badge, event line…)
 │   ├── templatetags/          ← little helpers templates can use (badge address…)
 │   ├── signals.py             ← "when X changes, update Y" (thin: calls services)
-│   ├── context_processors.py  ← data every page gets (the clubs menu)
+│   ├── context_processors.py  ← data every page gets (season menu, clubs menu)
 │   ├── management/commands/   ← our own `manage.py` commands
 │   ├── migrations/            ← step-by-step history of database changes
 │   ├── static/stats/          ← CSS files and club badges
@@ -72,8 +74,8 @@ Let's follow a fan who opens **`/standings/`** on their phone:
 1. **`zpsl/urls.py`** sees the address isn't `/admin/` and passes it to `stats/urls.py`.
 2. **`stats/urls.py`** matches `standings/` and calls the `standings` function in `stats/views/standings.py`.
 3. **The view** asks the brain for data:
-   - `get_league_table()` in `stats/services/standings.py` gives the clubs in table order;
-   - `attach_recent_form()` adds each club's last five results.
+   - `selected_season(request)` in `stats/services/seasons.py` works out which season to show (from `?season=…` in the address, or the current season);
+   - `build_league_table(season)` in `stats/services/standings.py` gives that season's clubs in table order, each with its last five results.
 4. **The view** hands that data to the template `stats/templates/stats/standings.html`.
 5. **The template** turns the data into HTML (the table you see), using `base.html` for the menu and footer and `partials/team_logo.html` for each badge.
 6. Django sends the finished page back to the phone.
@@ -92,7 +94,7 @@ Notice how **the view never does maths** and **the template never asks the datab
 
 **Before:** the `Team` model had a method called `get_stats()` that looped over matches. Every time the standings page showed a team's form, it ran that loop again, with separate database questions for each match. The page needed about **105 database questions** for 18 clubs.
 
-**After:** `stats/services/standings.py` has `attach_recent_form()`, which asks the database **once** for all finished matches and works out every club's form in one go. The whole standings page now needs **3 database questions**. A test makes sure it stays that way.
+**After:** `stats/services/standings.py` has `build_league_table(season)`, which asks the database **three** questions (the season's clubs, its point deductions and its finished matches) and works out every club's numbers and form in one go. A test makes sure it stays at three, however many clubs there are.
 
 ## Words to know from this chapter
 

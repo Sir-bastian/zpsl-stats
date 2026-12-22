@@ -51,7 +51,7 @@
             </div>
 
             <div class="card shadow-sm border-0">
-                <div class="card-header bg-white fw-bold">RECENT RESULTS</div>
+                <div class="card-header bg-white fw-bold">RESULTS{% if season %} · {{ season }}{% endif %}</div>
                 <div class="card-body p-0">
                     <ul class="list-group list-group-flush">
                         {% for match in recent_results %}
@@ -82,24 +82,24 @@
                                 <tr><th>#</th><th class="text-start">Team</th><th>P</th><th>Pts</th></tr>
                             </thead>
                             <tbody>
-                                {% for rival in relative_standings %}
-                                <tr class="{% if rival.pk == team.pk %}table-success fw-bold{% endif %}">
-                                    <td>{{ forloop.counter0|add:start_rank }}</td>
+                                {% for row in relative_standings %}
+                                <tr class="{% if row.team.pk == team.pk %}table-success fw-bold{% endif %}">
+                                    <td>{{ row.position }}</td>
                                     <td class="text-start">
-                                        <a href="{% url 'team_detail' rival.pk %}" class="text-decoration-none text-dark">{{ rival.name }}</a>
+                                        <a href="{% url 'team_detail' row.team.pk %}{{ season_query }}" class="text-decoration-none text-dark">{{ row.team.name }}</a>
                                     </td>
-                                    <td>{{ rival.played }}</td>
-                                    <td>{{ rival.points }}</td>
+                                    <td>{{ row.played }}</td>
+                                    <td>{{ row.points }}{% if row.points_deducted %}<span class="text-danger" title="Points deducted">*</span>{% endif %}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
                     {% else %}
-                    <p class="text-muted small p-3 mb-0">This club is not in the current league table.</p>
+                    <p class="text-muted small p-3 mb-0">{% if not in_season %}{{ team.name }} did not take part in {{ season|default:"this season" }}.{% else %}This competition has no league table.{% endif %}</p>
                     {% endif %}
                     <div class="p-2 bg-light text-center">
-                        <a href="{% url 'standings' %}" class="small text-decoration-none">View Full Table</a>
+                        <a href="{% url 'standings' %}{{ season_query }}" class="small text-decoration-none">View Full Table</a>
                     </div>
                 </div>
             </div>
@@ -113,7 +113,7 @@
                             <span class="badge bg-light text-dark pos-badge me-2" title="{{ player.get_position_display }}">{{ player.position }}</span>
                             <span class="fw-medium">{{ player.name }}</span>
                         </div>
-                        <span class="text-muted small">{{ player.goals_count }} ⚽</span>
+                        <span class="text-muted small" title="Goals in {{ season }}">{{ player.goals_count }} ⚽</span>
                     </div>
                     {% empty %}
                     <p class="text-muted small py-3 mb-0">No players registered for this team.</p>

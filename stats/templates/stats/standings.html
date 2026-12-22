@@ -1,14 +1,14 @@
 {% extends "stats/base.html" %}
 {% load static %}
 
-{% block title %}League Table · ZPSL Stats Hub{% endblock %}
+{% block title %}{{ season|default:"League" }} Table · ZPSL Stats Hub{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'stats/css/standings.css' %}">
 {% endblock %}
 
 {% block content %}
-<h1 class="h5 fw-bold px-3 mb-3">League Table</h1>
+<h1 class="h5 fw-bold px-3 mb-3">{% if season %}{{ season.competition.name }} {{ season.name }}{% else %}League{% endif %} Table</h1>
 <div class="table-container">
     <table class="table table-hover align-middle mb-0 table-compact">
         <thead class="table-dark">
@@ -24,31 +24,41 @@
             </tr>
         </thead>
         <tbody>
-            {% for team in teams %}
+            {% for row in table %}
             <tr>
                 <td class="sticky-team">
                     <div class="d-flex align-items-center" style="max-width: 100%;">
-                        <span class="me-1 text-muted fw-bold" style="width: 15px; font-size: 0.75rem;">{{ forloop.counter }}</span>
-                        {% include "stats/partials/team_logo.html" with team=team size=20 extra_class="me-2" %}
-                        <a href="{% url 'team_detail' team.pk %}" class="text-decoration-none text-dark fw-bold team-name-link">{{ team.name }}</a>
+                        <span class="me-1 text-muted fw-bold" style="width: 15px; font-size: 0.75rem;">{{ row.position }}</span>
+                        {% include "stats/partials/team_logo.html" with team=row.team size=20 extra_class="me-2" %}
+                        <a href="{% url 'team_detail' row.team.pk %}{{ season_query }}" class="text-decoration-none text-dark fw-bold team-name-link">{{ row.team.name }}</a>
                     </div>
                 </td>
-                <td class="text-center">{{ team.played }}</td>
-                <td class="text-center">{{ team.wins }}</td>
-                <td class="text-center">{{ team.draws }}</td>
-                <td class="text-center">{{ team.losses }}</td>
-                <td class="text-center fw-semibold">{{ team.goal_difference }}</td>
-                <td class="text-center fw-bold text-primary">{{ team.points }}</td>
+                <td class="text-center">{{ row.played }}</td>
+                <td class="text-center">{{ row.wins }}</td>
+                <td class="text-center">{{ row.draws }}</td>
+                <td class="text-center">{{ row.losses }}</td>
+                <td class="text-center fw-semibold">{{ row.goal_difference }}</td>
+                <td class="text-center fw-bold text-primary">{{ row.points }}{% if row.points_deducted %}<span class="text-danger" title="Points deducted: see the notes under the table">*</span>{% endif %}</td>
                 <td class="ps-3 text-nowrap">
-                    {% for result in team.recent_form %}
+                    {% for result in row.form %}
                         <span class="form-dot {% if result == 'W' %}bg-success{% elif result == 'D' %}bg-secondary{% else %}bg-danger{% endif %}">{{ result }}</span>
                     {% endfor %}
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="8" class="text-center text-muted py-4">No clubs in the table yet.</td></tr>
+            <tr><td colspan="8" class="text-center text-muted py-4">{% if season and not season.is_league %}{{ season }} is a cup, so it has no league table.{% elif season %}No clubs have been added to {{ season }} yet.{% else %}No season has been set up yet.{% endif %}</td></tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
+{% if deductions %}
+<div class="px-3 mt-3 small text-muted deduction-notes">
+    <p class="fw-bold mb-1">* Points deducted</p>
+    <ul class="mb-0 ps-3">
+        {% for deduction in deductions %}
+        <li>{{ deduction.team.name }}: {{ deduction.points }} point{{ deduction.points|pluralize }} deducted on {{ deduction.date|date:"j F Y" }}. {{ deduction.reason }}{% if deduction.source_url %} (<a href="{{ deduction.source_url }}" target="_blank" rel="noopener nofollow">source</a>){% endif %}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
 {% endblock %}

@@ -38,14 +38,14 @@ Render → your web service → **Settings**:
 | Build Command | `./build.sh` |
 | Start Command | `gunicorn zpsl.wsgi:application` |
 
-`build.sh` installs packages, collects static files, applies migrations (including the new `team` field on match events), recounts the table, and creates the admin account if those variables are set.
+`build.sh` installs packages, collects static files, applies migrations (see [deploying database changes](deploying-database-changes.md)), repairs old match events if needed, and creates the admin account if those variables are set.
 
 > If your old build command ran `python createsuperuser.py`, it **must** be replaced. That file no longer exists.
 
 ## 4. Merge and deploy
 
-1. On GitHub, open a pull request from `chore/code-structure` into `main`. It already includes the `docs/project-plan` commit, so one merge brings in both.
-2. Check that CI shows a **green tick** before merging (see [test 07](../testing/07-ci-on-github.md)). Ideally, test it on staging first (step 5).
+1. On GitHub, open a pull request from the feature branch into `main`. (The first one, `chore/code-structure`, was merged on 22 Dec 2026 as pull request #1.)
+2. Check that CI shows a **green tick** and that you've approved it on staging (step 5) before merging (see [test 07](../testing/07-ci-on-github.md)). If the branch adds files in `stats/migrations/`, follow [deploying database changes](deploying-database-changes.md) and back up the live database first.
 3. Render deploys automatically. Watch **Logs** for `Build successful` and then `Booting worker`.
 4. Open the live site and run through [test 05](../testing/05-public-pages.md) quickly.
 

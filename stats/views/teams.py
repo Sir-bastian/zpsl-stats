@@ -3,25 +3,30 @@ from django.utils import timezone
 
 from stats.models import Match, Team
 from stats.services.leaderboards import squad_with_goals
-from stats.services.standings import get_league_table, table_window
+from stats.services.seasons import selected_season
+from stats.services.standings import build_league_table, table_window
 
 
 def team_detail(request, team_id):
-    """A club's page: next match, recent results, table position and squad."""
+    """A club's page for the chosen season: next match, results, table position and squad."""
     team = get_object_or_404(Team, pk=team_id)
-    club_matches = Match.objects.involving(team).with_teams()
-    window = table_window(get_league_table(), team)
+    season = selected_season(request)
+    club_matches = Match.objects.in_season(season).involving(team).with_teams()
+    table = build_league_table(season)  # every club in the season (cups too), so it also tells us...
+    in_season = any(row.team.pk == team.pk for row in table)  # ...whether this club took part
+    window = table_window(table, team) if in_season and season.is_league else None
 
     context = {
         "team": team,
+        "season": season,
+        "in_season": in_season,
         "recent_results": club_matches.finished().order_by("-date", "-time"),
         "next_fixture": club_matches.scheduled()
         .filter(date__gte=timezone.localdate())
         .order_by("date", "time")
         .first(),
-        "players": squad_with_goals(team),
-        "team_rank": window.team_rank,
-        "relative_standings": window.rows,
-        "start_rank": window.first_rank,
+        "players": squad_with_goals(team, season),
+        "team_rank": window.team_rank if window else None,
+        "relative_standings": window.rows if window else [],
     }
     return render(request, "stats/team_detail.html", context)

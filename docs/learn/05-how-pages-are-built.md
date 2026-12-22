@@ -12,13 +12,18 @@ Each view (in `stats/views/`) does three things only:
 ```python
 # stats/views/standings.py
 def standings(request):
-    teams = attach_recent_form(get_league_table())
-    return render(request, "stats/standings.html", {"teams": teams})
+    season = selected_season(request)
+    table = build_league_table(season) if season and season.is_league else []
+    context = {"season": season, "table": table, "deductions": deductions_in_table(table)}
+    return render(request, "stats/standings.html", context)
 ```
+
+**Every page starts by asking "which season?"** (`selected_season(request)`), then only asks for that season's data. See [chapter 07](07-competitions-and-seasons.md) for how the season switcher works.
 
 **Ready-made match filters.** Instead of typing `filter(match_status='FINISHED')` everywhere (easy to misspell), matches have ready-made filters in `stats/models/match.py`:
 
 ```python
+Match.objects.in_season(season)   # only matches in one season
 Match.objects.finished()          # only finished matches
 Match.objects.scheduled()         # only scheduled matches
 Match.objects.involving(team)     # home OR away
@@ -49,9 +54,16 @@ Badges are image files in `stats/static/stats/images/team_logos/`. Each team sto
 
 **Why step 2 matters (a bug found while testing):** in production mode, asking for the address of a missing file doesn't just show a broken image. It **crashes the whole page**. Your backup data has two badge names that don't match the files (`hardrock-fc_ixxnmIA.png` and `CAPS_United_logo.png`), which would have taken down the home page. Now a wrong name just shows a shield.
 
-## The clubs menu: a context processor
+## The menus: a context processor
 
-The **Clubs** menu used to list two hardcoded names whose links went nowhere. Now `stats/context_processors.py` gives every page the list of Premier League clubs from the database, each linking to its team page. Add a club in the admin and it appears in the menu automatically.
+`stats/context_processors.py` gives every page three things automatically:
+- **the season menu** (every season, main league first, newest first);
+- **the clubs menu**: the clubs taking part in the chosen season, each linking to its team page. Add a club to a season in the admin and it appears in the menu automatically;
+- **`season_query`**, the `?season=…` that links add so the chosen season stays chosen.
+
+They're all [lazy](glossary.md#lazy): the database is only asked if the page actually shows them. The clubs list is loaded once even though the menu appears twice (desktop and phone).
+
+(The clubs menu once listed two hardcoded names whose links went nowhere. That was fixed in Phase 0.)
 
 ## What was removed, and why
 

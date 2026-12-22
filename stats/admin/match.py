@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from stats.models import Match, MatchEvent, Team
+from stats.services.seasons import default_season
 
 
 class MatchEventInline(admin.TabularInline):
@@ -26,11 +27,19 @@ class MatchEventInline(admin.TabularInline):
 
 @admin.register(Match)
 class MatchAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "date", "home_team", "away_team", "home_score", "away_score", "match_status")
-    list_filter = ("match_status", "date")
-    list_select_related = ("home_team", "away_team")
+    list_display = ("__str__", "season", "date", "home_team", "away_team", "home_score", "away_score", "match_status")
+    list_filter = ("season", "match_status", "date")
+    list_select_related = ("season__competition", "home_team", "away_team")
     search_fields = ("home_team__name", "away_team__name", "venue")
     date_hierarchy = "date"
     inlines = [MatchEventInline]
     # For now the score is counted from goal events (Phase 1 adds an official typed score).
     readonly_fields = ("home_score", "away_score")
+
+    def get_changeform_initial_data(self, request):
+        """New matches start in the site's current season (it can still be changed)."""
+        initial = super().get_changeform_initial_data(request)
+        season = default_season()
+        if season and "season" not in initial:
+            initial["season"] = season.pk
+        return initial

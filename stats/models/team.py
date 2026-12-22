@@ -2,11 +2,12 @@ from django.db import models
 
 
 class Team(models.Model):
-    """A football club.
+    """A football club: the facts that don't change from season to season.
 
-    The numbers at the bottom (points, played, wins, ...) are *stored copies* of
-    the league table, kept up to date by stats/services/standings.py whenever a
-    match changes. Never edit them by hand.
+    Which seasons a club played in is recorded in SeasonTeam (promotion and
+    relegation). League-table numbers are NOT stored here: the table is
+    calculated from the matches whenever it is needed (stats/services/standings.py),
+    so it can never go out of date and is correct for every season.
     """
 
     name = models.CharField(max_length=100)
@@ -15,22 +16,10 @@ class Team(models.Model):
     homeground = models.CharField(max_length=100)
     # File name of the club badge in stats/static/stats/images/team_logos/
     logo = models.CharField(max_length=255, null=True, blank=True)
-    # Phase 1 replaces this with per-season membership (promotion/relegation).
-    is_in_premier_league = models.BooleanField(default=True)
 
     website = models.URLField(blank=True, null=True)
     twitter_handle = models.CharField(max_length=50, blank=True, null=True)
     instagram_handle = models.CharField(max_length=50, blank=True, null=True)
-
-    # Stored league-table numbers (recalculated automatically).
-    points = models.IntegerField(default=0)
-    played = models.IntegerField(default=0)
-    wins = models.IntegerField(default=0)
-    draws = models.IntegerField(default=0)
-    losses = models.IntegerField(default=0)
-    goals_for = models.IntegerField(default=0)
-    goals_against = models.IntegerField(default=0)
-    goal_difference = models.IntegerField(default=0)
 
     class Meta:
         ordering = ["name"]
