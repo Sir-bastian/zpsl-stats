@@ -1,44 +1,57 @@
-"""League table calculations.
+"""The league table: the ONE place it is calculated.
 
 How it works:
-1. `calculate_team_record` reads a club's FINISHED matches and counts wins,
-   draws, losses, goals and points.
-2. `recalculate_team_standings` stores those numbers on the Team row, so the
-   table page can read them without recounting every match.
-3. `get_league_table` sorts the clubs: points, then goal difference, then goals
-   scored, then name. (Head-to-head and per-season tiebreakers arrive in Phase 1.)
+1. Start with every club taking part in the season (SeasonTeam), on zero.
+2. Go through the season's FINISHED matches, oldest first, adding each result
+   to both clubs: played, won/drawn/lost, goals, and the last five results.
+3. Points = wins x points_for_win + draws x points_for_draw (set per season),
+   minus any point deductions.
+4. Sort: points, then goal difference, then goals scored, then name.
+   (Head-to-head and a per-season choice of tiebreakers arrive later in Phase 1.)
+
+The table is worked out fresh every time a page needs it, with three small
+database queries. Nothing is stored, so it can never go stale, and it is
+correct for every season, including old ones.
 """
 
-from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from django.db import transaction
+from stats.models import Match, PointDeduction, SeasonTeam, Team
 
-from stats.models import Match, Team
-
-POINTS_FOR_WIN = 3
-POINTS_FOR_DRAW = 1
 FORM_LENGTH = 5
 
 WIN, DRAW, LOSS = "W", "D", "L"
 
 
+def result_letter(scored: int, conceded: int) -> str:
+    """'W', 'D' or 'L' from one team's point of view."""
+    if scored > conceded:
+        return WIN
+    if scored < conceded:
+        return LOSS
+    return DRAW
+
+
 @dataclass
-class TeamRecord:
+class TableRow:
+    """One line of the table."""
+
+    team: Team
     played: int = 0
     wins: int = 0
     draws: int = 0
     losses: int = 0
     goals_for: int = 0
     goals_against: int = 0
+    points_deducted: int = 0
+    points: int = 0
+    position: int = 0
+    form: list = field(default_factory=list)  # oldest first, newest last
+    deductions: list = field(default_factory=list)  # PointDeduction rows, for the notes under the table
 
     @property
     def goal_difference(self) -> int:
         return self.goals_for - self.goals_against
-
-    @property
-    def points(self) -> int:
-        return self.wins * POINTS_FOR_WIN + self.draws * POINTS_FOR_DRAW
 
     def add_result(self, scored: int, conceded: int) -> None:
         self.played += 1
@@ -51,104 +64,79 @@ class TeamRecord:
             self.draws += 1
         else:
             self.losses += 1
+        self.form = (self.form + [outcome])[-FORM_LENGTH:]
 
 
-def result_letter(scored: int, conceded: int) -> str:
-    """'W', 'D' or 'L' from one team's point of view."""
-    if scored > conceded:
-        return WIN
-    if scored < conceded:
-        return LOSS
-    return DRAW
+def _table_order(row: TableRow):
+    """Points, then goal difference, then goals scored (all highest first), then name A-Z."""
+    return (-row.points, -row.goal_difference, -row.goals_for, row.team.name.casefold())
 
 
-def calculate_team_record(team_id: int) -> TeamRecord:
-    """Count a club's record from all of its FINISHED matches (one database query)."""
-    record = TeamRecord()
-    matches = Match.objects.finished().involving(team_id).values_list(
-        "home_team_id", "home_score", "away_score"
-    )
-    for home_team_id, home_score, away_score in matches:
-        if home_team_id == team_id:
-            record.add_result(home_score, away_score)
-        else:
-            record.add_result(away_score, home_score)
-    return record
+def build_league_table(season) -> list[TableRow]:
+    """The table for one season, in order, with positions filled in.
 
-
-def recalculate_team_standings(team_id: int) -> None:
-    """Recount one club's record and store it on the Team row."""
-    record = calculate_team_record(team_id)
-    Team.objects.filter(pk=team_id).update(
-        played=record.played,
-        wins=record.wins,
-        draws=record.draws,
-        losses=record.losses,
-        goals_for=record.goals_for,
-        goals_against=record.goals_against,
-        goal_difference=record.goal_difference,
-        points=record.points,
-    )
-
-
-def recalculate_teams(team_ids) -> None:
-    """Recount several clubs together; either all are updated or none are."""
-    with transaction.atomic():
-        for team_id in sorted({tid for tid in team_ids if tid}):
-            recalculate_team_standings(team_id)
-
-
-def recalculate_all_standings() -> int:
-    """Recount every club. Returns how many clubs were updated."""
-    team_ids = list(Team.objects.values_list("pk", flat=True))
-    recalculate_teams(team_ids)
-    return len(team_ids)
-
-
-def get_league_table():
-    """Premier League clubs in table order. The ONE place the table order is defined."""
-    return Team.objects.filter(is_in_premier_league=True).order_by(
-        "-points", "-goal_difference", "-goals_for", "name"
-    )
-
-
-def attach_recent_form(teams, length: int = FORM_LENGTH):
-    """Give each team a `recent_form` list like ['W', 'D', 'L'] (oldest first, newest last).
-
-    Uses ONE query for all teams, instead of one or more queries per team.
+    Only clubs taking part in the season appear. Returns [] when there is no season.
     """
-    teams = list(teams)
-    form_by_team = defaultdict(list)
-    wanted = {team.pk for team in teams}
+    if season is None:
+        return []
+
+    rows = {
+        entry.team_id: TableRow(team=entry.team)
+        for entry in SeasonTeam.objects.filter(season=season).select_related("team").order_by()
+    }
+
+    for deduction in PointDeduction.objects.filter(season=season).order_by():
+        row = rows.get(deduction.team_id)
+        if row is not None:
+            deduction.team = row.team  # reuse the club already loaded (saves a query per note)
+            row.points_deducted += deduction.points
+            row.deductions.append(deduction)
+
     matches = (
-        Match.objects.finished()
-        .order_by("-date", "-time", "-pk")
+        Match.objects.in_season(season)
+        .finished()
+        .order_by("date", "time", "pk")
         .values_list("home_team_id", "away_team_id", "home_score", "away_score")
     )
     for home_id, away_id, home_score, away_score in matches:
-        if home_id in wanted and len(form_by_team[home_id]) < length:
-            form_by_team[home_id].append(result_letter(home_score, away_score))
-        if away_id in wanted and len(form_by_team[away_id]) < length:
-            form_by_team[away_id].append(result_letter(away_score, home_score))
-    for team in teams:
-        team.recent_form = list(reversed(form_by_team[team.pk]))
-    return teams
+        if home_id in rows:
+            rows[home_id].add_result(home_score, away_score)
+        if away_id in rows:
+            rows[away_id].add_result(away_score, home_score)
+
+    for row in rows.values():
+        row.points = row.wins * season.points_for_win + row.draws * season.points_for_draw - row.points_deducted
+
+    return sort_table(rows.values())
+
+
+def sort_table(rows) -> list[TableRow]:
+    """Put rows in table order and number their positions 1, 2, 3..."""
+    table = sorted(rows, key=_table_order)
+    for position, row in enumerate(table, start=1):
+        row.position = position
+    return table
+
+
+def deductions_in_table(table) -> list:
+    """Every point deduction for the clubs in a table, oldest first (for the notes)."""
+    found = [deduction for row in table for deduction in row.deductions]
+    return sorted(found, key=lambda deduction: (deduction.date, deduction.pk))
 
 
 @dataclass
 class TableWindow:
     rows: list
-    first_rank: int  # the position of the first row shown
     team_rank: int | None  # the club's own position, or None if not in the table
 
 
 def table_window(table, team, size: int = 7) -> TableWindow:
     """A slice of the table around one club, e.g. 3 above and 3 below it."""
     table = list(table)
-    rank = next((i + 1 for i, row in enumerate(table) if row.pk == team.pk), None)
+    rank = next((row.position for row in table if row.team.pk == team.pk), None)
     if rank is None:
-        return TableWindow(rows=[], first_rank=1, team_rank=None)
+        return TableWindow(rows=[], team_rank=None)
     start = max(0, rank - 1 - size // 2)
     end = min(len(table), start + size)
     start = max(0, end - size)
-    return TableWindow(rows=table[start:end], first_rank=start + 1, team_rank=rank)
+    return TableWindow(rows=table[start:end], team_rank=rank)

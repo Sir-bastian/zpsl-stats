@@ -60,7 +60,7 @@
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                 <div class="card-header bg-white border-0 py-3">
-                    <h2 class="h6 text-uppercase fw-bold text-muted mb-0">League Snapshot</h2>
+                    <h2 class="h6 text-uppercase fw-bold text-muted mb-0">{{ season|default:"League" }} Snapshot</h2>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover mb-0 align-middle">
@@ -73,24 +73,26 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {% for team in standings %}
+                            {% for row in standings %}
                             <tr class="small">
-                                <td class="ps-3">{{ forloop.counter }}</td>
+                                <td class="ps-3">{{ row.position }}</td>
                                 <td class="fw-bold">
-                                    <a href="{% url 'team_detail' team.pk %}" class="d-flex align-items-center text-decoration-none text-dark">
-                                        <span class="logo-container me-2">{% include "stats/partials/team_logo.html" with team=team size=24 %}</span>
-                                        <span class="team-name-cell">{{ team.name }}</span>
+                                    <a href="{% url 'team_detail' row.team.pk %}{{ season_query }}" class="d-flex align-items-center text-decoration-none text-dark">
+                                        <span class="logo-container me-2">{% include "stats/partials/team_logo.html" with team=row.team size=24 %}</span>
+                                        <span class="team-name-cell">{{ row.team.name }}</span>
                                     </a>
                                 </td>
-                                <td>{{ team.played }}</td>
-                                <td class="text-end pe-3"><strong>{{ team.points }}</strong></td>
+                                <td>{{ row.played }}</td>
+                                <td class="text-end pe-3"><strong>{{ row.points }}</strong>{% if row.points_deducted %}<span class="text-danger" title="Points deducted">*</span>{% endif %}</td>
                             </tr>
+                            {% empty %}
+                            <tr class="small"><td colspan="4" class="text-center text-muted py-3">{% if season and not season.is_league %}This competition is a cup, so it has no league table.{% else %}No table yet.{% endif %}</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
                 <div class="card-footer bg-white border-0 py-3">
-                    <a href="{% url 'standings' %}" class="btn btn-outline-primary btn-sm w-100 rounded-pill">View Full Table</a>
+                    <a href="{% url 'standings' %}{{ season_query }}" class="btn btn-outline-primary btn-sm w-100 rounded-pill">View Full Table</a>
                 </div>
             </div>
 

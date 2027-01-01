@@ -73,7 +73,7 @@ python manage.py migrate
 python manage.py runserver
 python manage.py test stats                           # run the automated tests
 python manage.py makemigrations --check --dry-run     # make sure no migration is missing
-python manage.py recalculate_standings                # fill missing event teams + recount table
+python manage.py recalculate_standings                # fill missing event teams after loading an old backup
 pre-commit run --all-files                            # secret scan + file checks
 python scripts/build_pdf.py docs/DEVELOPMENT_GUIDE.md # rebuild the guide PDF
 # production check (throwaway values):
@@ -85,7 +85,9 @@ DJANGO_SETTINGS_MODULE=zpsl.settings.production SECRET_KEY=$(python -c "import s
 ### Seasons and teams
 - The site holds **many seasons**: past ones (2026 first, then earlier years), the current one and future ones. A **season switcher** changes all site data to the chosen season, and every page and query is season-scoped.
 - Which teams are in which season is recorded per season, including **promotion and relegation** and **point deductions** (with a reason and date). Don't use a global `is_in_premier_league` flag.
-- Design so other competitions (cups, Division One, women's league) can be added later without rework. Raise the "Competition model now or later?" question with the user during Phase 1.
+- **Competitions (decided 22 Dec 2026):** a `Competition` (league or cup) has many seasons; every season belongs to exactly one competition ("PSL 2027" and "Chibuku Cup 2027" are separate seasons), so cup matches can never reach a league table. Tracked now: the Premier Soccer League, the **Chibuku Cup** and the **Munhumutapa Cup**. Division One and the women's league can be added later as data.
+- **Full cup support is built in Phase 1** (user: "get it right the first time"): stages (groups, named rounds), one- or two-legged ties, extra time and penalty shootouts stored separately from the 90-minute score, and per-season/per-stage rules (extra time, penalties, away goals). The cup formats are **unknown and being researched by the user**, so every format rule must be a setting, never hardcoded. Shootout goals never count as goals; extra-time goals do. Player stats split by competition.
+- The site opens on the current season of the main competition (lowest `display_order`). Each competition has at most one current season (DB constraint).
 
 ### Matches
 - Each match belongs to a season and a **matchweek (round)**, and has one **kickoff** date-time (Africa/Harare), a venue and referees.
@@ -107,7 +109,7 @@ DJANGO_SETTINGS_MODULE=zpsl.settings.production SECRET_KEY=$(python -c "import s
 
 ### League table
 - Order: **points, then goal difference, head-to-head, goals scored.** The exact order is still being researched by the user, so make it **configurable per season** and never hardcode it in several places.
-- **One standings engine** (a pure function in the services layer) produces the table everywhere: home page, standings page, team page and API. It must apply deductions and awarded results, and have thorough tests.
+- **One standings engine** (`build_league_table(season)` in `stats/services/standings.py`, calculated live and never stored) produces the table everywhere: home page, standings page, team page and API. It must apply deductions and awarded results, and have thorough tests.
 
 ## 8. Launch plan (approved 21 Dec 2026)
 
@@ -127,10 +129,12 @@ DJANGO_SETTINGS_MODULE=zpsl.settings.production SECRET_KEY=$(python -c "import s
 
 ## 9. Code rules
 
-- **Layout:** `stats/models/` (one file per model), `stats/services/` (all football logic: `standings.py`, `scoring.py`, `leaderboards.py`), `stats/views/` (one file per page area), `stats/admin/` (one file per model), `stats/templates/stats/partials/` (reusable template pieces), `stats/templatetags/stats_extras.py`, `stats/management/commands/`, `stats/tests/` (with `factories.py`). New code follows the same pattern: a new model, service or view gets its own file.
-- **Business logic lives in `stats/services/`** as plain, testable functions. Views gather data; templates only display it. Signals (`stats/signals.py`) are thin and call services. Use `Match.objects.finished()/scheduled()/involving()/with_teams()` instead of raw filters.
+- **Layout:** `stats/models/` (one file per model), `stats/services/` (all football logic: `seasons.py`, `standings.py`, `scoring.py`, `leaderboards.py`), `stats/views/` (one file per page area), `stats/admin/` (one file per model), `stats/templates/stats/partials/` (reusable template pieces), `stats/templatetags/stats_extras.py`, `stats/management/commands/`, `stats/tests/` (with `factories.py`). New code follows the same pattern: a new model, service or view gets its own file.
+- **Business logic lives in `stats/services/`** as plain, testable functions. Views gather data; templates only display it. Signals (`stats/signals.py`) are thin and call services. Use `Match.objects.in_season()/finished()/scheduled()/involving()/with_teams()` instead of raw filters.
+- **Every public view is season-scoped:** get the season with `selected_season(request)` (or `use_season(request, obj.season)` on a detail page), pass it to services, and append `{{ season_query }}` to internal links so the chosen season stays chosen. Services that count things take a `season` argument.
 - Use model `TextChoices` constants (`Match.Status.FINISHED`), never raw strings like `'FINISHED'`. (The Match field is still named `match_status`; Phase 1 may rename it.)
-- Signal handlers must skip `raw=True` (fixture loading). After `loaddata`, run `recalculate_standings`.
+- Signal handlers must skip `raw=True` (fixture loading). After `loaddata`, run `recalculate_standings`. A backup file only loads into the code version it was made with (`zpsl_backup_old_format.json` needs pre-season code; the local `zpsl_backup.json` is the new format).
+- **Migrations that change live data:** add the schema as nullable, fill it in a separate data migration (which does nothing on an empty database), then tighten it in a third. Test against a copy of the backup data, and point the user to [docs/operations/deploying-database-changes.md](docs/operations/deploying-database-changes.md) (Neon backup branch before merging).
 - Badges go through the `logo_url` filter (`partials/team_logo.html`), which never crashes on a missing file. Never build static paths by string concatenation in templates.
 - Wrap multi-step writes (such as recomputing after a result) in a database transaction (`transaction.atomic`).
 - **Watch query counts:** use `select_related`/`prefetch_related`, annotate in the database, and never run queries inside template loops. Pages must stay fast on mobile data, so keep them light.
@@ -139,41 +143,28 @@ DJANGO_SETTINGS_MODULE=zpsl.settings.production SECRET_KEY=$(python -c "import s
 - No placeholder or fake data in public templates (the fake live-scores bar is removed). Unknown data shows an honest "not yet confirmed".
 - Run `python manage.py test` and `makemigrations --check` before saying work is done.
 
-## 10. Current state (as of 21 Dec 2026, after the Phase 0 restructure on `chore/code-structure`)
+## 10. Current state (as of 22 Dec 2026)
 
-**Done (on branch `chore/code-structure`, pushed, NOT yet merged to `main`; the live site still runs the old code):**
-- Code split into packages (settings, models, services, views, admin, partials); 58 automated tests; GitHub Actions CI (tests, migration check, `check --deploy`, gitleaks history scan).
-- Secrets come from env vars; production refuses a missing or weak `SECRET_KEY` or a missing `DATABASE_URL`; HTTPS, secure cookies and HSTS are on; WhiteNoise uses a hashed manifest.
-- `createsuperuser.py` replaced by `manage.py ensure_superuser` (env vars); `.gitignore` hardened; `zpsl_backup.json` and `.vscode/` untracked (the backup is now UTF-8 locally); `requirements.txt` is UTF-8.
-- Bugs fixed (each with a test):
-  - stale standings on status or team change;
-  - duplicate receivers;
-  - clean-sheet double join;
-  - transfers rewriting history (`MatchEvent.team` added, migrations 0016/0017);
-  - match page 500 on a null player;
-  - admin add-team 500;
-  - no validation (team vs itself: `clean()` plus a DB constraint; event team; minutes 1–130);
-  - table order unified (points, GD, GF, name);
-  - query counts (home 25→7, standings 105→3);
-  - all template bugs (base.css path, icons, invisible headings, blank times, team grid, social URLs, fake ticker, dead links);
-  - a missing badge file crashing pages in production.
+**Phase 0 is merged** into `main` (pull request #1, 22 Dec 2026) and live on Render. The user has reset the admin password, set the Render variables and build command, enabled push protection and set up **staging** (a free Render service on a Neon `staging` branch).
 
-**Waiting on the user before merging:**
-- Reset the admin password ([docs/operations/reset-admin-password.md](docs/operations/reset-admin-password.md)).
-- Set `SECRET_KEY`, `ALLOWED_HOSTS` and the build command `./build.sh` on Render ([docs/operations/render-production-setup.md](docs/operations/render-production-setup.md)).
-- Enable GitHub push protection.
-- Set up staging.
+Phase 0 delivered: code split into packages; GitHub Actions CI (tests, migration check, `check --deploy`, gitleaks history scan); secrets from env vars with production refusing weak settings; `ensure_superuser`; a hardened `.gitignore`; and a list of bug fixes, each with a test (stale standings, duplicate receivers, clean-sheet double join, transfers rewriting history via `MatchEvent.team`, null-player 500, admin add-team 500, validation, one table order, query counts, template bugs, missing badge crash).
 
-**Still open from Phase 0:** staging service (user, on Render).
+**Phase 1 started early (22 Dec).** Five branches, each tested on staging before the next merges:
+1. `feature/competitions-seasons` (**built, waiting for the user to test it on staging**): `Competition`, `Season` (points per win/draw, one current season per competition), `SeasonTeam` (entry and outcome labels for promotion and relegation), `PointDeduction`; `Match.season` (required); migrations 0018–0020 move the existing 18 clubs and 54 matches into PSL 2026 and create the two cups; `is_in_premier_league` and the stored table numbers on `Team` are removed; the table is calculated live per season with deductions and notes; a season switcher (`?season=<slug>`); season-scoped leaderboards, menus and pages. 96 tests. Verified on a copy of the backup: identical numbers for every club.
+2. `feature/match-rebuild`: matchweeks, cup stages and ties (legs, extra time, shootouts), venues, referees, the new statuses, the official score, source, verification and draft/published.
+3. `feature/player-registrations`.
+4. `feature/lineups-events`: lineups, full events, the assist on the goal, score checks, completeness.
+5. `feature/standings-engine`: configurable tiebreakers (head-to-head), awarded results, clean sheets from lineups.
 
-**Known data issues:** in the backup, the `logo` values for Hardrock (`hardrock-fc_ixxnmIA.png`) and CAPS United (`CAPS_United_logo.png`) don't match the files; they show a placeholder until fixed in the admin.
+**Known limitations until later Phase 1 branches:** the score is counted from goal events (a FINISHED match with no events shows 0-0); assists are a separate `ASSIST` event type; clean sheets go to every keeper at the club; a team page's squad is the club's *current* players, even for an old season; a cup season shows no table or rounds yet.
 
-**Still by design until Phase 1:** the score is counted from goal events (a FINISHED match with no events shows 0-0); the `is_in_premier_league` flag stands in for seasons; assists are a separate `ASSIST` event type; clean sheets go to every keeper at the club.
+**Local data:** `zpsl_backup.json` (gitignored) is in the new format and loads with `loaddata`; `zpsl_backup_old_format.json` is the original. In the local backup the Hardrock and CAPS United `logo` values don't match the files (placeholders locally); the live site's badges are correct.
 
 ## 11. Open questions (ask the user when they become relevant)
 
 - Exact tiebreaker order (the user is researching it).
-- A Competition model now or later (Phase 1).
+- The Chibuku Cup and Munhumutapa Cup formats (number of teams, groups or straight knockout, legs, extra time, penalties): the user is researching; they are settings, filled in when known.
+- Business rules for the match-rebuild branch (ask before building it, one at a time).
 - Volunteer roles and approval rules: who can edit what, and whether published data can be corrected (Phase 4).
 - Final frontend stack (start of Phase 3).
 - Which sports data sites are usable for 2026 scraping (Claude researches, the user decides).

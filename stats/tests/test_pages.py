@@ -5,9 +5,18 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from stats.models import MatchEvent, Player
+from stats.models import Competition, MatchEvent, Player
 
-from .factories import add_event, make_match, make_player, make_team, score_match
+from .factories import (
+    add_event,
+    deduct_points,
+    make_competition,
+    make_match,
+    make_player,
+    make_season,
+    make_team,
+    score_match,
+)
 
 
 class PagesTestCase(TestCase):
@@ -113,11 +122,101 @@ class MatchPageTests(PagesTestCase):
         self.assertContains(self.get("match_detail", match.pk), "Match events not yet confirmed")
 
 
+class SeasonSwitcherTests(PagesTestCase):
+    """Every page shows one season; ?season=... in the address chooses which."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.season_2026 = make_season("2026")
+        cls.season_2025 = make_season("2025", is_current=False)
+        cls.old_club = make_team("Old Club", season=cls.season_2025)
+        cls.old_match = score_match(
+            make_match(cls.old_club, cls.dynamos, finished=True, season=cls.season_2025, days_ago=400), 2, 0
+        )
+
+    def test_default_season_is_the_current_one(self):
+        response = self.get("standings")
+        self.assertEqual(response.context["season"], self.season_2026)
+        self.assertNotContains(response, "Old Club")
+
+    def test_choosing_a_season_changes_the_data(self):
+        response = self.client.get(reverse("standings") + "?season=psl-2025")
+        self.assertEqual(response.context["season"], self.season_2025)
+        self.assertContains(response, "Old Club")
+        self.assertNotContains(response, "Highlanders")
+
+    def test_links_keep_the_chosen_season(self):
+        html = self.client.get(reverse("index") + "?season=psl-2025").content.decode()
+        self.assertIn(reverse("standings") + "?season=psl-2025", html)
+        self.assertIn(reverse("team_detail", args=[self.old_club.pk]) + "?season=psl-2025", html)
+
+    def test_links_on_the_default_season_stay_clean(self):
+        html = self.get("index").content.decode()
+        self.assertIn(f'href="{reverse("standings")}"', html)
+
+    def test_unknown_season_falls_back_to_the_default(self):
+        response = self.client.get(reverse("standings") + "?season=nonsense")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["season"], self.season_2026)
+
+    def test_season_menu_lists_every_season_and_marks_the_chosen_one(self):
+        html = self.client.get(reverse("standings") + "?season=psl-2025").content.decode()
+        self.assertIn('<option value="psl-2025" selected>PSL 2025</option>', html)
+        self.assertIn('<option value="psl-2026">PSL 2026</option>', html)
+
+    def test_club_menu_lists_only_clubs_in_the_chosen_season(self):
+        html = self.client.get(reverse("standings") + "?season=psl-2025").content.decode()
+        self.assertIn(f'{reverse("team_detail", args=[self.old_club.pk])}?season=psl-2025', html)
+        self.assertNotIn(f'{reverse("team_detail", args=[self.bosso.pk])}?season=psl-2025', html)
+
+    def test_match_page_shows_its_own_season(self):
+        response = self.get("match_detail", self.old_match.pk)
+        self.assertContains(response, "Premier Soccer League 2025")
+        self.assertContains(response, reverse("results_and_fixtures") + "?season=psl-2025")
+
+    def test_team_page_for_a_season_the_club_missed(self):
+        response = self.client.get(reverse("team_detail", args=[self.old_club.pk]))
+        self.assertContains(response, "Old Club did not take part in PSL 2026.")
+        response = self.client.get(reverse("team_detail", args=[self.old_club.pk]) + "?season=psl-2025")
+        self.assertEqual(response.context["team_rank"], 1)  # beat Dynamos 2-0
+
+    def test_cup_season_has_no_league_table(self):
+        cup = make_competition("Chibuku Cup", "Chibuku", kind=Competition.Kind.CUP)
+        make_season("2026", competition=cup, teams=[self.dynamos, self.caps])
+        response = self.client.get(reverse("standings") + "?season=chibuku-2026")
+        self.assertContains(response, "Chibuku 2026 is a cup, so it has no league table.")
+
+    def test_point_deduction_is_explained_under_the_table(self):
+        deduct_points(self.season_2026, self.caps, 3, reason="Fielded an ineligible player")
+        response = self.get("standings")
+        self.assertContains(response, "CAPS United: 3 points deducted on")
+        self.assertContains(response, "Fielded an ineligible player")
+
+
+class EmptySiteTests(PagesTestCase):
+    """A brand-new site with no season yet must not crash."""
+
+    @classmethod
+    def setUpTestData(cls):
+        pass  # no data at all
+
+    def test_pages_load_without_any_season(self):
+        for name in ("index", "standings", "results_and_fixtures"):
+            with self.subTest(page=name):
+                response = self.get(name)
+                self.assertEqual(response.status_code, 200)
+        self.assertContains(self.get("standings"), "No season has been set up yet.")
+
+
 class QueryBudgetTests(PagesTestCase):
     """Pages must stay fast on mobile data: the number of database queries must not
-    grow with the number of clubs or players (the standings page used to need ~105)."""
+    grow with the number of clubs or players (the standings page used to need ~105).
 
-    BUDGETS = {"index": 8, "standings": 4, "results_and_fixtures": 4}
+    Each page pays a fixed cost for seasons: choosing the season, the season menu
+    and the club menu (one query each)."""
+
+    BUDGETS = {"index": 11, "standings": 6, "results_and_fixtures": 5}
 
     def test_pages_stay_within_query_budget(self):
         for name, budget in self.BUDGETS.items():
@@ -126,7 +225,7 @@ class QueryBudgetTests(PagesTestCase):
             self.assertLessEqual(len(queries), budget, f"{name} used {len(queries)} queries")
 
     def test_detail_pages_stay_within_query_budget(self):
-        for name, pk, budget in [("team_detail", self.dynamos.pk, 8), ("match_detail", self.result.pk, 5)]:
+        for name, pk, budget in [("team_detail", self.dynamos.pk, 10), ("match_detail", self.result.pk, 5)]:
             with self.subTest(page=name), CaptureQueriesContext(connection) as queries:
                 self.get(name, pk)
             self.assertLessEqual(len(queries), budget, f"{name} used {len(queries)} queries")

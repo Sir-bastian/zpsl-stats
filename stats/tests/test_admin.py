@@ -35,8 +35,9 @@ class AdminTests(TestCase):
         response = self.client.post(
             reverse("admin:stats_team_add"),
             {"name": "Simba Bhora", "city": "Shamva", "founded_year": 2014, "homeground": "Wadzanai",
-             "logo": "", "is_in_premier_league": "on", "website": "", "twitter_handle": "",
-             "instagram_handle": ""},
+             "logo": "", "website": "", "twitter_handle": "", "instagram_handle": "",
+             "season_entries-TOTAL_FORMS": "0", "season_entries-INITIAL_FORMS": "0",
+             "season_entries-MIN_NUM_FORMS": "0", "season_entries-MAX_NUM_FORMS": "1000"},
         )
         self.assertEqual(response.status_code, 302, response.content[:2000])
         self.assertTrue(Team.objects.filter(name="Simba Bhora").exists())
@@ -45,6 +46,7 @@ class AdminTests(TestCase):
         url = reverse("admin:stats_match_change", args=[self.match.pk])
         existing = self.match.events.get()
         data = {
+            "season": self.match.season_id,
             "date": self.match.date.isoformat(), "time": "15:00", "venue": self.match.venue,
             "home_team": self.dynamos.pk, "away_team": self.caps.pk, "match_status": Match.Status.FINISHED,
             "events-TOTAL_FORMS": "2", "events-INITIAL_FORMS": "1",
@@ -60,11 +62,3 @@ class AdminTests(TestCase):
         self.match.refresh_from_db()
         self.assertEqual((self.match.home_score, self.match.away_score), (1, 1))
         self.assertEqual(MatchEvent.objects.filter(match=self.match).count(), 2)
-
-    def test_recalculate_action(self):
-        Team.objects.filter(pk=self.dynamos.pk).update(points=50)
-        self.client.post(
-            reverse("admin:stats_team_changelist"),
-            {"action": "recalculate_stats", "_selected_action": [self.dynamos.pk]},
-        )
-        self.assertEqual(Team.objects.get(pk=self.dynamos.pk).points, 3)

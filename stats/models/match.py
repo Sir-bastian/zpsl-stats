@@ -2,6 +2,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
 
+from .season import Season
 from .team import Team
 
 
@@ -14,6 +15,9 @@ class MatchQuerySet(models.QuerySet):
     def scheduled(self):
         return self.filter(match_status=Match.Status.SCHEDULED)
 
+    def in_season(self, season):
+        return self.filter(season=season)
+
     def involving(self, team):
         return self.filter(Q(home_team=team) | Q(away_team=team))
 
@@ -23,7 +27,7 @@ class MatchQuerySet(models.QuerySet):
 
 
 class Match(models.Model):
-    """One fixture between two clubs.
+    """One fixture between two clubs, in one season of one competition.
 
     The score is currently worked out from the goal events (see
     stats/services/scoring.py). Phase 1 adds an official score typed in by the admin.
@@ -34,6 +38,7 @@ class Match(models.Model):
         SCHEDULED = "SCHEDULED", "Scheduled"
         LIVE = "LIVE", "LIVE"
 
+    season = models.ForeignKey(Season, on_delete=models.PROTECT, related_name="matches")
     date = models.DateField()
     time = models.TimeField()
     venue = models.CharField(max_length=255)
@@ -58,9 +63,25 @@ class Match(models.Model):
         return f"{self.home_team} vs {self.away_team} ({self.date:%d %b %Y})"
 
     def clean(self):
-        """Friendly error in the admin form, before the database constraint is reached."""
+        """Friendly errors in the admin form, before anything reaches the database."""
         if self.home_team_id and self.home_team_id == self.away_team_id:
             raise ValidationError({"away_team": "A team can't play against itself."})
+        self._check_teams_are_in_season()
+
+    def _check_teams_are_in_season(self):
+        if not self.season_id:
+            return  # Django already reports the missing season.
+        in_season = set(
+            self.season.season_teams.filter(team_id__in=self.team_ids).values_list("team_id", flat=True)
+        )
+        errors = {}
+        for field in ("home_team", "away_team"):
+            team_id = getattr(self, f"{field}_id")
+            if team_id and team_id not in in_season:
+                team = getattr(self, field)
+                errors[field] = f"{team} is not taking part in {self.season}. Add the club to the season first."
+        if errors:
+            raise ValidationError(errors)
 
     @property
     def is_finished(self):

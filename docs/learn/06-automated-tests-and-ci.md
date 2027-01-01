@@ -19,10 +19,11 @@ If someone later breaks the own-goal rule, this test fails and tells us exactly 
 
 | File | What it checks |
 |---|---|
-| `test_standings.py` | Points and goal-difference maths; table order; the table updating when matches change status, change teams or get deleted; form; the table window |
+| `test_standings.py` | Points and goal-difference maths; points settings per season; table order; seasons and cups kept apart; point deductions; the table following matches that change status, change teams or get deleted; form; the table window |
+| `test_seasons.py` | Season rules (dates, one current season, no duplicates); clubs must be in the match's season; deduction rules; which season a page shows; the move of the old data into PSL 2026 |
 | `test_scoring.py` | Who gets each goal (own goals, penalties, unknown scorers); transfers don't rewrite history; validation messages; a team can't play itself |
-| `test_leaderboards.py` | Top scorers, assists, clean sheets (no more ×3!) and squad goal counts |
-| `test_pages.py` | Every page loads; no fake content; the unofficial notice; badges; the match page doesn't crash; **query budgets** (pages stay fast) |
+| `test_leaderboards.py` | Top scorers, assists, clean sheets (no more ×3!) and squad goal counts, each counted for one season |
+| `test_pages.py` | Every page loads; no fake content; the unofficial notice; badges; the match page doesn't crash; the season switcher (choosing a season, links keeping it, unknown seasons, cups, deduction notes, an empty site); **query budgets** (pages stay fast) |
 | `test_admin.py` | Admin pages load; adding a team works (it used to crash); adding a goal with an unknown scorer |
 | `test_setup.py` | Production refuses to start without a secret key or database; the admin account command |
 | `factories.py` | Not tests: helpers that quickly create clubs, players, matches and goals for the tests |
@@ -31,7 +32,7 @@ If someone later breaks the own-goal rule, this test fails and tells us exactly 
 
 ### Query budgets: a test for speed
 
-`QueryBudgetTests` counts how many database questions each page asks. The standings page must use **4 or fewer** (it used 105 before). If someone adds code that asks one question per club, the test fails. That keeps the site fast on mobile data.
+`QueryBudgetTests` counts how many database questions each page asks. The standings page must use **6 or fewer** (it used 105 before). Every page pays a small fixed cost for seasons (choosing the season, the season menu, the clubs menu), but the number never grows with the number of clubs. If someone adds code that asks one question per club, the test fails. That keeps the site fast on mobile data.
 
 ## Running the tests on your computer
 

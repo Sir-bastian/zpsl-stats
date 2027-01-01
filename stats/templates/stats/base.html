@@ -20,19 +20,19 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
 
-            <a class="navbar-brand fw-bold text-uppercase d-flex align-items-center" href="{% url 'index' %}">
+            <a class="navbar-brand fw-bold text-uppercase d-flex align-items-center" href="{% url 'index' %}{{ season_query }}">
                 <span class="text-danger">ZPSL</span><span class="ms-1 d-none d-sm-inline">STATS HUB</span>
             </a>
 
             <div class="collapse navbar-collapse">
                 <ul class="navbar-nav ms-auto fw-semibold">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'standings' %}">Standings</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'results_and_fixtures' %}">Results &amp; Fixtures</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'standings' %}{{ season_query }}">Standings</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'results_and_fixtures' %}{{ season_query }}">Results &amp; Fixtures</a></li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Clubs</a>
                         <ul class="dropdown-menu dropdown-menu-end border-0 shadow clubs-menu">
                             {% for club in nav_teams %}
-                                <li><a class="dropdown-item" href="{% url 'team_detail' club.pk %}">{{ club.name }}</a></li>
+                                <li><a class="dropdown-item" href="{% url 'team_detail' club.pk %}{{ season_query }}">{{ club.name }}</a></li>
                             {% empty %}
                                 <li><span class="dropdown-item-text text-muted">No clubs yet</span></li>
                             {% endfor %}
@@ -42,6 +42,19 @@
             </div>
         </div>
     </nav>
+    {% if season_choices %}
+    <div class="season-bar border-bottom bg-light">
+        <form method="get" class="container-fluid d-flex align-items-center gap-2 py-1 small" aria-label="Choose a season">
+            <label for="season-select" class="fw-semibold text-muted mb-0">Season</label>
+            <select id="season-select" name="season" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                {% for choice in season_choices %}
+                    <option value="{{ choice.slug }}"{% if choice.pk == selected_season.pk %} selected{% endif %}>{{ choice.competition.short_name }} {{ choice.name }}</option>
+                {% endfor %}
+            </select>
+            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Show</button></noscript>
+        </form>
+    </div>
+    {% endif %}
 </header>
 
 <!-- Mobile menu (slides in from the left) -->
@@ -52,12 +65,12 @@
     </div>
     <div class="offcanvas-body p-0">
         <div class="list-group list-group-flush">
-            <a href="{% url 'index' %}" class="list-group-item list-group-item-action py-3 fw-bold">Home</a>
-            <a href="{% url 'standings' %}" class="list-group-item list-group-item-action py-3 fw-bold">Table</a>
-            <a href="{% url 'results_and_fixtures' %}" class="list-group-item list-group-item-action py-3 fw-bold">Results &amp; Fixtures</a>
+            <a href="{% url 'index' %}{{ season_query }}" class="list-group-item list-group-item-action py-3 fw-bold">Home</a>
+            <a href="{% url 'standings' %}{{ season_query }}" class="list-group-item list-group-item-action py-3 fw-bold">Table</a>
+            <a href="{% url 'results_and_fixtures' %}{{ season_query }}" class="list-group-item list-group-item-action py-3 fw-bold">Results &amp; Fixtures</a>
             <div class="bg-light p-3 small fw-bold text-muted text-uppercase">Clubs</div>
             {% for club in nav_teams %}
-                <a href="{% url 'team_detail' club.pk %}" class="list-group-item list-group-item-action py-2">{{ club.name }}</a>
+                <a href="{% url 'team_detail' club.pk %}{{ season_query }}" class="list-group-item list-group-item-action py-2">{{ club.name }}</a>
             {% endfor %}
         </div>
     </div>
@@ -77,9 +90,9 @@
             <div class="col-6 col-lg-3 mb-4">
                 <h6 class="text-uppercase fw-bold mb-3">Explore</h6>
                 <ul class="list-unstyled small">
-                    <li class="mb-2"><a href="{% url 'standings' %}" class="text-decoration-none text-white-50">League table</a></li>
-                    <li class="mb-2"><a href="{% url 'results_and_fixtures' %}" class="text-decoration-none text-white-50">Results &amp; fixtures</a></li>
-                    <li class="mb-2"><a href="{% url 'index' %}#leaders" class="text-decoration-none text-white-50">Top scorers</a></li>
+                    <li class="mb-2"><a href="{% url 'standings' %}{{ season_query }}" class="text-decoration-none text-white-50">League table</a></li>
+                    <li class="mb-2"><a href="{% url 'results_and_fixtures' %}{{ season_query }}" class="text-decoration-none text-white-50">Results &amp; fixtures</a></li>
+                    <li class="mb-2"><a href="{% url 'index' %}{{ season_query }}#leaders" class="text-decoration-none text-white-50">Top scorers</a></li>
                 </ul>
             </div>
         </div>

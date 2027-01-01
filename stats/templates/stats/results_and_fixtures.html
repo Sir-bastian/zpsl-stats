@@ -4,6 +4,7 @@
 
 {% block content %}
 <div class="container mt-4">
+    <p class="text-muted small mb-3">{% if season %}Showing {{ season.competition.name }} {{ season.name }}{% else %}No season has been set up yet.{% endif %}</p>
     <div class="row g-4">
         <div class="col-md-6">
             <h1 class="h4 border-bottom pb-2 mb-4 text-dark">

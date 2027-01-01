@@ -15,11 +15,11 @@ Open <http://127.0.0.1:8000/standings/>.
 | 2 | Highlanders F.C. | 5 | 0 | 5 | 0 | 0 | 5 | D D D D D |
 | 3 | Hardrock FC | 2 | 1 | 1 | 0 | +3 | 4 | D W |
 
-Clubs tied on *everything* (points, GD and goals scored) are now listed alphabetically.
+Clubs tied on *everything* (points, GD and goals scored) are listed A to Z, ignoring capital letters. For example, **Agama F.C** comes before **Caps United F.C.**
 
 ## B. Home page and standings page agree
 
-Open the home page. ✅ **Pass:** the five clubs in "League Snapshot" are the top five of the full table, in the same order.
+Open the home page. ✅ **Pass:** the five clubs in "PSL 2026 Snapshot" are the top five of the full table, in the same order, with the same points.
 
 ## C. Un-finishing a match updates the table (bug fix)
 
@@ -35,11 +35,17 @@ Open the home page. ✅ **Pass:** the five clubs in "League Snapshot" are the to
 3. ✅ **Pass:** Herentals' P goes down by 1, and the new club's P goes up by 1.
 4. Change it back.
 
-## E. The recalculate button
+## E. Adding a goal changes the table straight away
 
-1. In the admin, go to **Teams**, tick every club, choose **"Recalculate the selected teams' table numbers"** and press **Go**.
-2. ✅ **Pass:** a green message says "Recalculated 18 team(s)." and the table is unchanged.
+1. Pick a finished match that ended in a draw. Note both clubs' points.
+2. In the admin, add a goal for the home team on that match (leave the player empty, pick the team). Save.
+3. Reload the standings page. ✅ **Pass:** the home team gained 2 points (draw → win) and the away team lost 1 (draw → loss). There is no "recalculate" button any more, and none is needed: the table is calculated fresh every time.
+4. Delete the goal you added. ✅ **Pass:** the numbers go back.
 
 ## F. Form guide
 
 ✅ **Pass:** each club shows at most 5 coloured boxes: green **W**, grey **D**, red **L**. The **newest** result is on the **right**.
+
+## G. Point deductions and seasons
+
+Point deductions, and each season having its own table, are tested in [test 08](08-competitions-and-seasons.md) (parts C and F).

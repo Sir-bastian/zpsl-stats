@@ -40,7 +40,7 @@ A **match event** is one thing that happened in a match: a goal, penalty, own go
 
 **Existing events:** a one-off data migration (`0017_fill_event_teams.py`) filled in `team` for every event already in the database, using each player's current club. That's correct today because no recorded player has transferred yet.
 
-**Loading an old backup file:** a backup made before this change has no `team` on its events. After `loaddata`, run `python manage.py recalculate_standings`: it fills in the missing teams (the same way) and then recounts the table.
+**Loading an old backup file:** a backup made before this change has no `team` on its events. After `loaddata`, run `python manage.py recalculate_standings`: it fills in the missing teams (the same way). The table itself needs no recount, because it is calculated live ([chapter 03](03-how-the-league-table-is-calculated.md)).
 
 ## Goals with an unknown scorer
 

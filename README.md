@@ -10,7 +10,8 @@ ZPSL results and player stats are scattered across club Facebook pages, newspape
 
 ## What it does today
 
-- **League table**: points, goal difference and last-five form, updated automatically when results change.
+- **Seasons and competitions**: every season of the league (and, soon, the Chibuku Cup and Munhumutapa Cup) is kept separately, with a **season switcher** that changes the whole site.
+- **League table** for any season: points, goal difference, last-five form and point deductions (with the reason), always calculated from the results.
 - **Results and fixtures**, each with a **match page** showing goals, own goals and cards.
 - **Club pages**: next match, recent results, table position and squad.
 - **Player leaders**: top scorers, assists and clean sheets.
@@ -19,7 +20,7 @@ ZPSL results and player stats are scattered across club Facebook pages, newspape
 ## Where it's going
 
 The site is being built towards the **2027 season kickoff (26–28 February 2027)**:
-- multiple seasons with a season switcher;
+- cup rounds, matchweeks, venues and referees;
 - official scores with optional detailed events;
 - lineups, referees and player pages;
 - volunteer data entry with admin approval.
