@@ -4,6 +4,8 @@ Some branches change the **shape** of the database, not just the code. You can s
 
 Migrations are tested on a copy of your data before they reach you, and again on staging. Even so, the live data is the one thing we can't recreate, so **always take a backup first**. It takes two minutes.
 
+> **Match records (migrations 0021–0023):** if the same match was entered twice, the deploy stops with a list and the old version keeps running. Delete the extra match in the admin and deploy again.
+
 > **Example:** `feature/competitions-seasons` adds migrations 0018–0020. They create the competitions and PSL 2026, move all clubs and matches into it, and remove the old `is_in_premier_league` tick box and stored table numbers.
 
 ## 1. Test it on staging first

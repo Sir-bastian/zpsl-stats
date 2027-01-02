@@ -21,26 +21,26 @@ Clubs tied on *everything* (points, GD and goals scored) are listed A to Z, igno
 
 Open the home page. ✅ **Pass:** the five clubs in "PSL 2026 Snapshot" are the top five of the full table, in the same order, with the same points.
 
-## C. Un-finishing a match updates the table (bug fix)
+## C. Turning a result into a draft updates the table
 
 1. Note Dynamos' **P** and **Pts** on the standings page.
-2. In the admin, open one of Dynamos' finished matches and change **Match status** to *Scheduled*. Save.
+2. In the admin, open one of Dynamos' finished matches and untick **Published**. Save.
 3. Reload the standings page. ✅ **Pass:** Dynamos' P went down by 1 and their points changed to match.
-4. Change it back to *Finished* and save. ✅ **Pass:** the numbers return to what they were.
+4. Tick it again, adding a source if asked, and save. ✅ **Pass:** the numbers return to what they were.
 
 ## D. Correcting the wrong team updates the old team (bug fix)
 
 1. Pick a finished match. Note the away team's **P** (say it's Herentals with P 2).
-2. Change the away team to a club that isn't playing that day. Save.
+2. Change the away team to a club that hasn't played at this home side yet. Save.
 3. ✅ **Pass:** Herentals' P goes down by 1, and the new club's P goes up by 1.
 4. Change it back.
 
-## E. Adding a goal changes the table straight away
+## E. Changing a score changes the table straight away
 
 1. Pick a finished match that ended in a draw. Note both clubs' points.
-2. In the admin, add a goal for the home team on that match (leave the player empty, pick the team). Save.
-3. Reload the standings page. ✅ **Pass:** the home team gained 2 points (draw → win) and the away team lost 1 (draw → loss). There is no "recalculate" button any more, and none is needed: the table is calculated fresh every time.
-4. Delete the goal you added. ✅ **Pass:** the numbers go back.
+2. In the admin, give the home team one more goal in **Home score**, and add a source. Save.
+3. Reload the standings page. ✅ **Pass:** the home team gained 2 points (draw → win) and the away team lost 1 (draw → loss).
+4. Change the score back. ✅ **Pass:** the numbers go back.
 
 ## F. Form guide
 
