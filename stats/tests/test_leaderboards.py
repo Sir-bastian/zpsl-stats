@@ -39,7 +39,7 @@ class CleanSheetTests(TestCase):
         score_match(make_match(dynamos, bosso, finished=True, days_ago=4), 2, 1)  # conceded
         score_match(make_match(caps, dynamos, finished=True, days_ago=3), 0, 0)  # away clean sheet
         score_match(make_match(bosso, dynamos, finished=True, days_ago=2), 1, 1)  # conceded
-        make_match(dynamos, caps, days_ago=-3)  # future match: doesn't count
+        make_match(caps, bosso, days_ago=-3)  # future match: doesn't count
 
         result = {p.name: p.clean_sheets_count for p in leaderboards.top_clean_sheets(make_season())}
         self.assertEqual(result, {"Dynamos Keeper": 2})
@@ -63,10 +63,10 @@ class SeasonScopeTests(TestCase):
         self.dynamos, self.caps = make_team("Dynamos"), make_team("CAPS")
         self.striker = make_player(self.dynamos, "Striker")
         self.keeper = make_player(self.caps, "CAPS Keeper", position=Player.Position.GOALKEEPER)
-        match_2026 = make_match(self.dynamos, self.caps, finished=True, season=self.season_2026)
+        match_2026 = make_match(self.dynamos, self.caps, finished=True, season=self.season_2026, home_score=2)
         add_event(match_2026, player=self.striker)
         add_event(match_2026, player=self.striker)
-        match_2027 = make_match(self.dynamos, self.caps, finished=True, season=self.season_2027)
+        match_2027 = make_match(self.dynamos, self.caps, finished=True, season=self.season_2027, home_score=1)
         add_event(match_2027, player=self.striker)
 
     def test_goals_are_counted_per_season(self):

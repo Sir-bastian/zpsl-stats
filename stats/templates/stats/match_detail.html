@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="container py-4">
-    <p class="text-muted small mb-2">{{ match.season.competition.name }} {{ match.season.name }}</p>
+    <p class="text-muted small mb-2">{{ match.season.competition.name }} {{ match.season.name }}{% if match.matchweek %} · Matchweek {{ match.matchweek }}{% endif %}</p>
     <div class="card shadow border-0 overflow-hidden mb-4">
         <div class="card-body bg-light text-black py-5">
             <div class="row align-items-center text-center">
@@ -17,17 +17,20 @@
 
                 <div class="col-4">
                     <div class="display-4 fw-bold mb-1">
-                        {% if is_finished or is_live %}{{ match.home_score }} - {{ match.away_score }}{% else %}vs{% endif %}
+                        {% if match.has_score %}{% include "stats/partials/score.html" %}{% else %}vs{% endif %}
                     </div>
                     <div class="small text-uppercase">
-                        {% if is_live %}
+                        {% if match.is_live %}
                             <span class="badge bg-danger">Live</span>
-                        {% elif is_finished %}
+                        {% elif match.is_finished %}
                             <span class="text-muted">Full Time</span>
                         {% else %}
                             <span class="text-info">{{ match.get_match_status_display }}</span>
                         {% endif %}
                     </div>
+                    {% if match.home_half_time is not None and not match.is_awarded %}
+                    <div class="small text-muted">Half-time {{ match.home_half_time }} - {{ match.away_half_time }}</div>
+                    {% endif %}
                 </div>
 
                 <div class="col-4">
@@ -45,7 +48,11 @@
             <i class="bi bi-geo-alt"></i> {{ match.venue|default:"Venue TBC" }}
         </div>
 
-        {% if is_finished or is_live %}
+        {% if match.status_note %}
+        <div class="alert alert-warning rounded-0 border-0 mb-0 small text-center">{{ match.status_note }}</div>
+        {% endif %}
+
+        {% if match.has_score %}
         <div class="card-footer bg-white p-0">
             <div class="row g-0">
                 <div class="col-6 border-end p-3 text-end">
@@ -59,9 +66,15 @@
                     {% endfor %}
                 </div>
             </div>
-            {% if not home_events and not away_events %}
+            {% if scorers and scorers.total and not scorers.is_complete %}
+                <p class="text-center text-muted small pt-3 mb-0">{{ scorers.known }} of {{ scorers.total }} scorers known.</p>
+            {% endif %}
+            {% if not home_events and not away_events and not match.is_awarded %}
                 <p class="text-center text-muted small pb-3 mb-0">Match events not yet confirmed.</p>
             {% endif %}
+        </div>
+        <div class="card-footer bg-white small text-muted text-center">
+            Score: <strong>{{ trust.label }}</strong>{% for source in sources %} · {% if source.url %}<a href="{{ source.url }}" target="_blank" rel="noopener nofollow">{{ source.name }}</a>{% else %}{{ source.name }}{% endif %}{% endfor %}
         </div>
         {% endif %}
     </div>

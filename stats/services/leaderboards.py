@@ -1,6 +1,8 @@
 """Player leaderboards: top scorers, assists, clean sheets, and squad goal counts.
 
-Every count is for ONE season: only events and matches from that season count.
+Every count is for ONE season: only events and matches from that season count,
+and only published results whose goals stand (`played_to_a_result`). Goals from a
+match the league awarded or overturned are left out.
 Each function asks the database to do the counting in ONE query (an
 "annotation"), instead of asking once per player.
 """
@@ -9,6 +11,7 @@ from django.db.models import Case, Count, IntegerField, OuterRef, Q, Subquery, V
 from django.db.models.functions import Coalesce
 
 from stats.models import Match, MatchEvent, Player
+from stats.models.match import played_to_a_result
 
 SCORING_TYPES = [MatchEvent.EventType.GOAL, MatchEvent.EventType.PENALTY]
 
@@ -25,7 +28,8 @@ POSITION_ORDER = Case(
 def _goals_count(season):
     return Count(
         "match_events",
-        filter=Q(match_events__event_type__in=SCORING_TYPES, match_events__match__season=season),
+        filter=Q(match_events__event_type__in=SCORING_TYPES, match_events__match__season=season)
+        & played_to_a_result("match_events__match__"),
     )
 
 
@@ -53,7 +57,8 @@ def top_assists(season, limit: int = 10):
                 filter=Q(
                     match_events__event_type=MatchEvent.EventType.ASSIST,
                     match_events__match__season=season,
-                ),
+                )
+                & played_to_a_result("match_events__match__"),
             )
         )
         .filter(assists_count__gt=0)
@@ -62,10 +67,10 @@ def top_assists(season, limit: int = 10):
 
 
 def _clean_sheets_subquery(season, team_field: str, opponent_score_field: str):
-    """Count the season's finished matches where the club (home or away) conceded nothing."""
+    """Count the season's played results where the club (home or away) conceded nothing."""
     matches = (
         Match.objects.in_season(season)
-        .finished()
+        .counts_for_players()
         .filter(**{team_field: OuterRef("team"), opponent_score_field: 0})
         .order_by()
         .values(team_field)

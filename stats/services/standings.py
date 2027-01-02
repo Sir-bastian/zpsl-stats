@@ -2,7 +2,8 @@
 
 How it works:
 1. Start with every club taking part in the season (SeasonTeam), on zero.
-2. Go through the season's FINISHED matches, oldest first, adding each result
+2. Go through the season's published results, oldest first (finished, awarded by
+   the league, or abandoned with the score standing), adding each one
    to both clubs: played, won/drawn/lost, goals, and the last five results.
 3. Points = wins x points_for_win + draws x points_for_draw (set per season),
    minus any point deductions.
@@ -94,7 +95,7 @@ def build_league_table(season) -> list[TableRow]:
 
     matches = (
         Match.objects.in_season(season)
-        .finished()
+        .counts_in_table()
         .order_by("date", "time", "pk")
         .values_list("home_team_id", "away_team_id", "home_score", "away_score")
     )

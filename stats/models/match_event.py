@@ -26,8 +26,10 @@ class MatchEvent(models.Model):
         SUBSTITUTION = "SUB", "Substitution"
         PENALTY = "PENALTY", "Penalty"
 
-    # Event types that put a goal on the scoreboard.
+    # Goals credited to the player who scored them.
     SCORING_TYPES = (EventType.GOAL, EventType.PENALTY)
+    # Everything that puts a goal on the scoreboard.
+    GOAL_TYPES = (*SCORING_TYPES, EventType.OWN_GOAL)
 
     match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="events")
     player = models.ForeignKey(

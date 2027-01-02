@@ -18,8 +18,9 @@
                         <div class="row align-items-center text-center">
                             <div class="col-4 fw-bold text-end">{{ match.home_team.name }}</div>
                             <div class="col-4">
-                                <span class="badge bg-dark fs-6 px-3">{{ match.home_score }} - {{ match.away_score }}</span>
-                                <div class="text-muted mt-1" style="font-size: 0.75rem;">{{ match.date|date:"d M Y" }}</div>
+                                <span class="badge bg-dark fs-6 px-3">{% include "stats/partials/score.html" %}</span>
+                                <div class="text-muted mt-1" style="font-size: 0.75rem;">{{ match.date|date:"d M Y" }}{% if match.matchweek %} · Matchweek {{ match.matchweek }}{% endif %}</div>
+                                {% include "stats/partials/match_note.html" %}
                             </div>
                             <div class="col-4 fw-bold text-start">{{ match.away_team.name }}</div>
                         </div>
@@ -47,6 +48,7 @@
                                 <div class="text-primary mt-1 fw-bold" style="font-size: 0.8rem;">
                                     {{ match.date|date:"D, d M" }} {{ match.time|time:"H:i" }}
                                 </div>
+                                {% if match.matchweek %}<div class="text-muted" style="font-size: 0.75rem;">Matchweek {{ match.matchweek }}</div>{% endif %}
                             </div>
                             <div class="col-4 text-start">{{ match.away_team.name }}</div>
                         </div>
@@ -55,6 +57,20 @@
                 </div>
             {% else %}
                 <div class="alert alert-light border">No upcoming fixtures scheduled.</div>
+            {% endif %}
+
+            {% if called_off %}
+            <h2 class="h5 border-bottom pb-2 mt-4 mb-3 text-dark">Postponed and cancelled</h2>
+            <div class="list-group shadow-sm">
+                {% for match in called_off %}
+                <a href="{% url 'match_detail' match.pk %}" class="list-group-item list-group-item-action text-dark p-3">
+                    <div class="fw-bold">{{ match.home_team.name }} v {{ match.away_team.name }}</div>
+                    {% include "stats/partials/match_note.html" %}
+                    {% if match.matchweek %}<small class="text-muted">Matchweek {{ match.matchweek }}</small>{% endif %}
+                    {% if match.status_note %}<div class="small text-muted">{{ match.status_note }}</div>{% endif %}
+                </a>
+                {% endfor %}
+            </div>
             {% endif %}
         </div>
     </div>

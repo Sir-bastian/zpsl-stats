@@ -15,6 +15,15 @@ jobs:
   tests:
     name: Tests and Django checks
     runs-on: ubuntu-latest
+    services:
+      # The same kind of database as the live site, empty and thrown away after the run.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
 
@@ -32,7 +41,12 @@ jobs:
       - name: No missing migrations
         run: python manage.py makemigrations --check --dry-run
 
-      - name: Automated tests
+      - name: Automated tests (SQLite, as on your computer)
+        run: python manage.py test stats
+
+      - name: Automated tests (PostgreSQL, as on the live site)
+        env:
+          DATABASE_URL: postgres://postgres@localhost:5432/postgres
         run: python manage.py test stats
 
       - name: Production settings pass Django's deployment checklist
