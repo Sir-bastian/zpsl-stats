@@ -29,7 +29,7 @@ class PagesTestCase(TestCase):
         cls.striker = make_player(cls.dynamos, "Dynamos Striker")
         make_player(cls.dynamos, "Dynamos Keeper", position=Player.Position.GOALKEEPER)
         cls.defender = make_player(cls.caps, "CAPS Defender")
-        cls.result = make_match(cls.dynamos, cls.caps, finished=True)
+        cls.result = make_match(cls.dynamos, cls.caps, finished=True, home_score=2)
         add_event(cls.result, player=cls.striker, minute=12)
         add_event(cls.result, player=cls.defender, event_type=MatchEvent.EventType.OWN_GOAL, minute=50)
         cls.fixture = make_match(cls.bosso, cls.dynamos, days_ago=-7)
@@ -216,7 +216,7 @@ class QueryBudgetTests(PagesTestCase):
     Each page pays a fixed cost for seasons: choosing the season, the season menu
     and the club menu (one query each)."""
 
-    BUDGETS = {"index": 11, "standings": 6, "results_and_fixtures": 5}
+    BUDGETS = {"index": 11, "standings": 6, "results_and_fixtures": 6}
 
     def test_pages_stay_within_query_budget(self):
         for name, budget in self.BUDGETS.items():
@@ -225,7 +225,7 @@ class QueryBudgetTests(PagesTestCase):
             self.assertLessEqual(len(queries), budget, f"{name} used {len(queries)} queries")
 
     def test_detail_pages_stay_within_query_budget(self):
-        for name, pk, budget in [("team_detail", self.dynamos.pk, 10), ("match_detail", self.result.pk, 5)]:
+        for name, pk, budget in [("team_detail", self.dynamos.pk, 10), ("match_detail", self.result.pk, 6)]:
             with self.subTest(page=name), CaptureQueriesContext(connection) as queries:
                 self.get(name, pk)
             self.assertLessEqual(len(queries), budget, f"{name} used {len(queries)} queries")

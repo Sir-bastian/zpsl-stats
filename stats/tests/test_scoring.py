@@ -1,14 +1,15 @@
-"""Match scores are counted from goal events. These tests check who gets each goal,
-that transfers can't change old results, and that bad events are rejected."""
+"""The typed score is the truth. Goal events say who scored, and are checked against
+it. These tests also check that transfers can't change old results."""
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import TestCase
 
 from stats.models import Match, MatchEvent
-from stats.services.scoring import events_by_side
+from stats.services.scoring import count_goals, events_by_side, goal_problems, scorers_known
+from stats.services.standings import build_league_table
 
-from .factories import add_event, make_match, make_player, make_team
+from .factories import add_event, make_match, make_player, make_season, make_team
 
 GOAL = MatchEvent.EventType.GOAL
 PENALTY = MatchEvent.EventType.PENALTY
@@ -16,53 +17,75 @@ OWN_GOAL = MatchEvent.EventType.OWN_GOAL
 YELLOW = MatchEvent.EventType.YELLOW_CARD
 
 
-class ScoreFromEventsTests(TestCase):
+class TypedScoreTests(TestCase):
     def setUp(self):
         self.dynamos = make_team("Dynamos")
         self.caps = make_team("CAPS United")
         self.striker = make_player(self.dynamos, "Dynamos Striker")
         self.defender = make_player(self.caps, "CAPS Defender")
-        self.match = make_match(self.dynamos, self.caps, finished=True)
+        self.match = make_match(self.dynamos, self.caps, finished=True, home_score=2, away_score=1)
 
-    def score(self):
-        self.match.refresh_from_db()
-        return self.match.home_score, self.match.away_score
+    def problems(self, match=None):
+        match = match or self.match
+        return goal_problems(match, match.events.all())
 
-    def test_goal_and_penalty_count_for_scorers_team(self):
-        add_event(self.match, player=self.striker, event_type=GOAL)
-        add_event(self.match, player=self.striker, event_type=PENALTY)
-        self.assertEqual(self.score(), (2, 0))
+    def test_a_win_without_scorers_counts_as_a_win(self):
+        """The bug that started this: 2-1 with no scorers went into the table as a 0-0 draw."""
+        table = {row.team.name: row for row in build_league_table(make_season())}
+        self.assertEqual((table["Dynamos"].points, table["Dynamos"].goals_for), (3, 2))
+        self.assertEqual(table["CAPS United"].points, 0)
 
-    def test_own_goal_counts_for_the_other_team(self):
-        add_event(self.match, player=self.defender, event_type=OWN_GOAL)
-        self.assertEqual(self.score(), (1, 0))
-
-    def test_cards_do_not_change_the_score(self):
-        add_event(self.match, player=self.striker, event_type=YELLOW)
-        self.assertEqual(self.score(), (0, 0))
-
-    def test_goal_with_unknown_scorer_still_counts(self):
-        add_event(self.match, team=self.caps)
-        self.assertEqual(self.score(), (0, 1))
-
-    def test_event_team_is_filled_in_from_the_player(self):
-        event = add_event(self.match, player=self.striker)
-        self.assertEqual(event.team, self.dynamos)
-
-    def test_deleting_a_goal_lowers_the_score(self):
+    def test_adding_changing_or_deleting_events_never_changes_the_score(self):
         goal = add_event(self.match, player=self.striker)
         goal.delete()
-        self.assertEqual(self.score(), (0, 0))
+        self.match.refresh_from_db()
+        self.assertEqual((self.match.home_score, self.match.away_score), (2, 1))
 
-    def test_transfer_does_not_rewrite_old_results(self):
-        """Bug fix: scores used to be recounted from the player's CURRENT club."""
+    def test_goals_count_for_the_right_side(self):
+        events = [
+            add_event(self.match, player=self.striker, event_type=GOAL),
+            add_event(self.match, player=self.striker, event_type=PENALTY),
+            add_event(self.match, player=self.defender, event_type=OWN_GOAL),  # for Dynamos
+            add_event(self.match, player=self.defender, event_type=YELLOW),  # not a goal
+            add_event(self.match, team=self.caps),  # scorer unknown
+        ]
+        self.assertEqual(count_goals(events, self.match), (3, 1))
+
+    def test_fewer_goals_than_the_score_is_allowed(self):
         add_event(self.match, player=self.striker)
-        self.assertEqual(self.score(), (1, 0))
-        # The striker moves to CAPS, then someone edits a card in the old match.
+        self.assertEqual(self.problems(), [])
+
+    def test_more_goals_than_the_score_is_refused(self):
+        add_event(self.match, team=self.caps)
+        add_event(self.match, team=self.caps)
+        self.assertIn("CAPS United have 2 goal(s) recorded, but the score gives them 1", self.problems()[0])
+
+    def test_goals_before_half_time_must_fit_the_half_time_score(self):
+        self.match.home_half_time, self.match.away_half_time = 1, 0
+        add_event(self.match, team=self.dynamos, minute=10)
+        add_event(self.match, team=self.dynamos, minute=47)  # first-half added time or second half: can't tell
+        self.assertEqual(self.problems(), [])
+        add_event(self.match, team=self.caps, minute=45)
+        self.assertIn("by minute 45", self.problems()[0])
+
+    def test_goals_need_a_score_first(self):
+        fixture = make_match(self.caps, self.dynamos, days_ago=-3)
+        add_event(fixture, player=self.striker)
+        self.assertEqual(self.problems(fixture), ["Type the match score before adding goals."])
+
+    def test_scorers_known(self):
+        add_event(self.match, player=self.striker)
+        add_event(self.match, team=self.caps)  # goal recorded, scorer unknown
+        known = scorers_known(self.match)
+        self.assertEqual((known.known, known.total, known.is_complete), (1, 3, False))
+        self.assertIsNone(scorers_known(make_match(self.caps, self.dynamos, days_ago=-3)))
+
+    def test_transfer_does_not_move_old_goals(self):
+        goal = add_event(self.match, player=self.striker)
         self.striker.team = self.caps
         self.striker.save()
-        add_event(self.match, player=self.defender, event_type=YELLOW)
-        self.assertEqual(self.score(), (1, 0), "The old goal must still belong to Dynamos")
+        goal.refresh_from_db()
+        self.assertEqual(count_goals([goal], self.match), (1, 0), "The old goal must still belong to Dynamos")
 
 
 class EventValidationTests(TestCase):
@@ -119,3 +142,11 @@ class EventsBySideTests(TestCase):
         self.assertEqual([e.pk for e in sides.home], [own_goal.pk])
         self.assertTrue(sides.home[0].is_own_goal)
         self.assertEqual([e.pk for e in sides.away], [card.pk])
+
+    def test_awarded_match_hides_goals_but_keeps_cards(self):
+        dynamos, caps = make_team("Dynamos"), make_team("CAPS")
+        match = make_match(dynamos, caps, status=Match.Status.AWARDED, home_score=3)
+        add_event(match, team=caps)
+        card = add_event(match, team=caps, event_type=YELLOW)
+        sides = events_by_side(match)
+        self.assertEqual((sides.home, [e.pk for e in sides.away]), ([], [card.pk]))

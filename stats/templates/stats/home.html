@@ -21,8 +21,9 @@
                         <span class="fw-bold small d-block text-truncate">{{ match.home_team.name }}</span>
                     </div>
                     <div class="text-center">
-                        <div class="bg-dark text-white rounded-3 px-3 py-1 fw-bold h5 mb-1">{{ match.home_score }} - {{ match.away_score }}</div>
+                        <div class="bg-dark text-white rounded-3 px-3 py-1 fw-bold h5 mb-1">{% include "stats/partials/score.html" %}</div>
                         <small class="text-muted">{{ match.date|date:"d M" }}</small>
+                        {% include "stats/partials/match_note.html" %}
                     </div>
                     <div class="text-center" style="width: 35%;">
                         {% include "stats/partials/team_logo.html" with team=match.away_team size=30 extra_class="mb-1 d-block mx-auto" %}

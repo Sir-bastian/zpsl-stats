@@ -58,7 +58,8 @@
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             <small class="text-muted">{{ match.date|date:"d M" }}</small>
                             <span class="flex-grow-1 px-3">
-                                {{ match.home_team.name }} <strong>{{ match.home_score }}-{{ match.away_score }}</strong> {{ match.away_team.name }}
+                                {{ match.home_team.name }} <strong>{% include "stats/partials/score.html" %}</strong> {{ match.away_team.name }}
+                                {% include "stats/partials/match_note.html" %}
                             </span>
                             <a href="{% url 'match_detail' match.pk %}" class="btn btn-sm btn-light">Details</a>
                         </li>

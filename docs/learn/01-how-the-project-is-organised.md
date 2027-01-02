@@ -40,11 +40,12 @@ zpsl-stats/
 ├── stats/                     ← the app: everything about football data
 │   ├── models/                ← WHAT we store (one file per table)
 │   │   ├── competition.py  season.py  season_team.py  point_deduction.py
-│   │   ├── team.py  player.py  match.py  match_event.py
+│   │   ├── team.py  player.py  match.py  match_event.py  match_source.py
 │   ├── services/              ← the BRAIN: all football logic
 │   │   ├── seasons.py         ← which season a page shows (the season switcher)
 │   │   ├── standings.py       ← league table, form, table position
-│   │   ├── scoring.py         ← scores from goal events, events per side
+│   │   ├── scoring.py         ← checks goals against the typed score, events per side
+│   │   ├── sources.py         ← how far a score can be trusted
 │   │   └── leaderboards.py    ← top scorers, assists, clean sheets, squad goals
 │   ├── views/                 ← the PAGES: gather data, pick a template
 │   │   ├── home.py  standings.py  matches.py  teams.py
@@ -52,7 +53,6 @@ zpsl-stats/
 │   ├── templates/stats/       ← the HTML layouts of the pages
 │   │   └── partials/          ← small reusable pieces (club badge, event line…)
 │   ├── templatetags/          ← little helpers templates can use (badge address…)
-│   ├── signals.py             ← "when X changes, update Y" (thin: calls services)
 │   ├── context_processors.py  ← data every page gets (season menu, clubs menu)
 │   ├── management/commands/   ← our own `manage.py` commands
 │   ├── migrations/            ← step-by-step history of database changes

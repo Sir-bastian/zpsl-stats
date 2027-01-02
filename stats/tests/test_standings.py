@@ -69,7 +69,7 @@ class TableMathsTests(TestCase):
         score_match(make_match(self.dynamos, self.bosso, finished=True), 0, 0)
         self.assertEqual(row_for(self.dynamos, season)[-1], 3)  # 2 for the win + 1 for the draw
 
-    def test_table_follows_goals_as_they_are_added(self):
+    def test_table_follows_the_typed_score(self):
         match = make_match(self.dynamos, self.caps, finished=True)
         self.assertEqual(row_for(self.dynamos), (1, 0, 1, 0, 0, 0, 0, 1))  # 0-0 draw
         score_match(match, 1, 0)
@@ -101,7 +101,7 @@ class TableFollowsMatchChangesTests(TestCase):
 
     def test_changing_finished_match_back_to_scheduled_removes_it_from_table(self):
         self.match.match_status = Match.Status.SCHEDULED
-        self.match.save()
+        score_match(self.match, None, None)
         self.assertEqual(row_for(self.dynamos), (0, 0, 0, 0, 0, 0, 0, 0))
         self.assertEqual(row_for(self.caps), (0, 0, 0, 0, 0, 0, 0, 0))
 
@@ -215,15 +215,16 @@ class TableOrderTests(TestCase):
 
 class RecentFormTests(TestCase):
     def test_last_five_results_oldest_first(self):
-        dynamos, caps = make_team("Dynamos"), make_team("CAPS")
+        dynamos = make_team("Dynamos")
         # Oldest (days_ago=7) to newest (days_ago=2): W W D L L W -> last five: W D L L W
         for days_ago, (home_goals, away_goals) in zip(
             [7, 6, 5, 4, 3, 2], [(1, 0), (2, 0), (1, 1), (0, 1), (0, 2), (3, 0)]
         ):
-            score_match(make_match(dynamos, caps, finished=True, days_ago=days_ago), home_goals, away_goals)
+            visitors = make_team(f"Visitors {days_ago}")
+            score_match(make_match(dynamos, visitors, finished=True, days_ago=days_ago), home_goals, away_goals)
         table = {row.team.name: row for row in build_league_table(make_season())}
         self.assertEqual(table["Dynamos"].form, ["W", "D", "L", "L", "W"])
-        self.assertEqual(table["CAPS"].form, ["L", "D", "W", "W", "L"])
+        self.assertEqual(table["Visitors 4"].form, ["W"])
 
 
 class TableWindowTests(TestCase):

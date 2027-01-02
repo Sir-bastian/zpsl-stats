@@ -65,6 +65,9 @@ Not doing work until it's actually needed. The season menu is "lazy": the databa
 ### Management command
 A command you run with `python manage.py <name>`. We added `recalculate_standings` and `ensure_superuser`.
 
+### Draft
+A match that is saved but not published. Fans can't see it and no table counts it.
+
 ### Match event
 One thing that happened in a match: a goal, card, own goal, assist or substitution. See [chapter 04](04-how-match-scores-and-events-work.md).
 
@@ -102,7 +105,7 @@ Django's `SECRET_KEY`: a long random value used to sign login cookies. Anyone wh
 A plain Python function that does football maths, such as the league table or top scorers. All services live in `stats/services/`.
 
 ### Signal
-Django's "when this happens, also do that". For example: when a goal is added to a match, recount that match's score.
+Django's "when this happens, also do that". We no longer use any: the table is calculated live, and scores are typed in.
 
 ### Slug
 A short, web-address-friendly name: lowercase, with dashes instead of spaces. "PSL 2026" becomes `psl-2026`.
@@ -112,6 +115,9 @@ Files that are sent to the browser as they are, such as CSS and club badges. In 
 
 ### Template
 An HTML layout with blanks (`{{ team.name }}`) that Django fills in to make a page.
+
+### Trust level
+How sure we are of a score: unverified, single source, multiple sources or official. The site works it out from the match's sources. See [chapter 08](08-match-records.md).
 
 ### Transaction
 A group of database changes that succeed or fail **together**. If a change fails halfway, nothing is changed, so the data is never left half-updated.

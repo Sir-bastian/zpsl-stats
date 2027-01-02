@@ -20,7 +20,7 @@ class AdminTests(TestCase):
         self.dynamos = make_team("Dynamos")
         self.caps = make_team("CAPS United")
         self.player = make_player(self.dynamos, "Striker")
-        self.match = make_match(self.dynamos, self.caps, finished=True)
+        self.match = make_match(self.dynamos, self.caps, finished=True, home_score=1, away_score=1)
         add_event(self.match, player=self.player)
 
     def test_admin_list_and_edit_pages_load(self):
@@ -49,6 +49,7 @@ class AdminTests(TestCase):
             "season": self.match.season_id,
             "date": self.match.date.isoformat(), "time": "15:00", "venue": self.match.venue,
             "home_team": self.dynamos.pk, "away_team": self.caps.pk, "match_status": Match.Status.FINISHED,
+            "home_score": "1", "away_score": "1", "is_published": "on", "sources-TOTAL_FORMS": "0", "sources-INITIAL_FORMS": "0",
             "events-TOTAL_FORMS": "2", "events-INITIAL_FORMS": "1",
             "events-MIN_NUM_FORMS": "0", "events-MAX_NUM_FORMS": "1000",
             "events-0-id": existing.pk, "events-0-match": self.match.pk,

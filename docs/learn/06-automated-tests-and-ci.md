@@ -8,20 +8,20 @@
 An automated test is a tiny program that sets up a situation, does something, and checks the result. It's like a referee's checklist that runs in seconds:
 
 ```python
-def test_own_goal_counts_for_the_other_team(self):
-    add_event(self.match, player=self.defender, event_type=OWN_GOAL)  # CAPS defender, own goal
-    self.assertEqual(self.score(), (1, 0))                            # Dynamos lead 1-0
+def test_finished_match_needs_a_score(self):
+    self.assertRefused(self.match(match_status=Status.FINISHED), "__all__", "Type the full-time score")
 ```
 
-If someone later breaks the own-goal rule, this test fails and tells us exactly what's wrong, **before** fans ever see it.
+If someone later breaks this rule, this test fails and tells us exactly what's wrong, **before** fans ever see it.
 
-## The tests we have (58 at the time of writing)
+## The tests we have (127 at the time of writing)
 
 | File | What it checks |
 |---|---|
 | `test_standings.py` | Points and goal-difference maths; points settings per season; table order; seasons and cups kept apart; point deductions; the table following matches that change status, change teams or get deleted; form; the table window |
 | `test_seasons.py` | Season rules (dates, one current season, no duplicates); clubs must be in the match's season; deduction rules; which season a page shows; the move of the old data into PSL 2026 |
-| `test_scoring.py` | Who gets each goal (own goals, penalties, unknown scorers); transfers don't rewrite history; validation messages; a team can't play itself |
+| `test_match_records.py` | Typed scores, every match status, duplicates, drafts, sources, the admin form, and the move of the old matches |
+| `test_scoring.py` | Goals checked against the typed score; who gets each goal; transfers don't rewrite history; validation messages; a team can't play itself |
 | `test_leaderboards.py` | Top scorers, assists, clean sheets (no more ×3!) and squad goal counts, each counted for one season |
 | `test_pages.py` | Every page loads; no fake content; the unofficial notice; badges; the match page doesn't crash; the season switcher (choosing a season, links keeping it, unknown seasons, cups, deduction notes, an empty site); **query budgets** (pages stay fast) |
 | `test_admin.py` | Admin pages load; adding a team works (it used to crash); adding a goal with an unknown scorer |
@@ -51,7 +51,7 @@ You'll see a dot for each passing test and **`OK`** at the end. A failure prints
 1. Install the packages.
 2. `manage.py check`: Django's own health check.
 3. `makemigrations --check`: no database change was forgotten.
-4. `manage.py test stats`: all automated tests.
+4. `manage.py test stats`: all automated tests, **twice**. Once on SQLite, the small database on your computer, and once on PostgreSQL, the kind the live site uses. The two behave slightly differently, so a fault could hide in one of them.
 5. Load the **production settings** with a throwaway key and run Django's deployment checklist (`check --deploy`) plus `collectstatic`. This catches security mistakes and broken static files before Render does.
 
 **Job 2: Secret scan**

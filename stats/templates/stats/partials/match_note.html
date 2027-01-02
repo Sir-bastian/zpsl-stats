@@ -1,0 +1,1 @@
+{% comment %}A short label for matches that did not end normally, e.g. "Awarded by the league".{% endcomment %}{% if match.match_status != "FINISHED" and match.match_status != "SCHEDULED" %}<span class="badge text-bg-warning">{{ match.get_match_status_display }}</span>{% endif %}

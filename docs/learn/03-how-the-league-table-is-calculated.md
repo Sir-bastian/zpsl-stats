@@ -37,7 +37,7 @@ It asks the database **three questions** (three [queries](glossary.md#query)), h
 
 1. **"Which clubs are in this season?"** Each club starts on a fresh row of zeros.
 2. **"Any point deductions this season?"** Each one is added to its club's row, so the reason can be shown later.
-3. **"Give me every finished match this season, oldest first, with the scores."**
+3. **"Give me every result this season that counts, oldest first, with the scores."** That means finished matches, matches the league awarded, and abandoned matches whose score stands. Drafts are left out ([chapter 08](08-match-records.md)).
 
 Then it does the counting in Python. For each match, the home club gets the result one way round and the away club the other:
 
@@ -63,7 +63,7 @@ Finally: points = wins × points for a win + draws × points for a draw − dedu
 
 Then it numbers the positions 1, 2, 3…
 
-Head-to-head, and choosing the tiebreaker order per season, arrive in the **standings engine** branch later in Phase 1, once you've confirmed the official order.
+Head-to-head, and choosing the tiebreaker order per season, arrive in step 5 of the [Development Guide](../DEVELOPMENT_GUIDE.md).
 
 ## Why the table is no longer stored
 

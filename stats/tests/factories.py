@@ -13,7 +13,7 @@ and both clubs are added to that season automatically.
 import datetime
 import itertools
 
-from stats.models import Competition, Match, MatchEvent, Player, PointDeduction, Season, SeasonTeam, Team
+from stats.models import Competition, Match, MatchEvent, MatchSource, Player, PointDeduction, Season, SeasonTeam, Team
 
 _counter = itertools.count(1)
 
@@ -85,12 +85,16 @@ def make_player(team, name=None, position=Player.Position.FORWARD, **extra):
 
 def make_match(home, away, *, finished=False, days_ago=1, status=None, season=None, **extra):
     """A match `days_ago` days in the past (negative = in the future), in `season`
-    (the default season if not given). Both clubs are added to the season."""
+    (the default season if not given). Both clubs are added to the season.
+    A finished match is 0-0 unless home_score and away_score are given."""
     if status is None:
         status = Match.Status.FINISHED if finished else Match.Status.SCHEDULED
     season = season or default_season()
     add_to_season(season, home)
     add_to_season(season, away)
+    if status in (Match.Status.FINISHED, Match.Status.AWARDED):
+        extra.setdefault("home_score", 0)
+        extra.setdefault("away_score", 0)
     return Match.objects.create(
         season=season,
         date=datetime.date.today() - datetime.timedelta(days=days_ago),
@@ -110,10 +114,11 @@ def add_event(match, *, player=None, team=None, event_type=MatchEvent.EventType.
 
 
 def score_match(match, home_goals, away_goals):
-    """Give a match a final score by adding goals with unknown scorers."""
-    for _ in range(home_goals):
-        add_event(match, team=match.home_team)
-    for _ in range(away_goals):
-        add_event(match, team=match.away_team)
-    match.refresh_from_db()
+    """Type in a match's official score."""
+    match.home_score, match.away_score = home_goals, away_goals
+    match.save()
     return match
+
+
+def add_source(match, name="PSL Facebook page", **extra):
+    return MatchSource.objects.create(match=match, name=name, **extra)
