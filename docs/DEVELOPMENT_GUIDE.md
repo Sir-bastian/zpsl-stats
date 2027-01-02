@@ -283,7 +283,7 @@ The architect, who is also the tester, decides every football rule and every des
 Every feature takes the same path:
 
 1. Agree what it does and what counts as done.
-2. Build it on its own branch, with automated tests, a learning chapter and a test guide.
+2. Build it on its own branch, with automated tests, a learning chapter and a test guide. The branch name says what it is: `feature/`, `update/`, `fix/`, `chore/` or `docs/`, then a short name, such as `feature/match-records`.
 3. Run every automated check on GitHub. A red result stops everything.
 4. Put it on staging, the private copy of the site.
 5. The architect tests it on a phone with the test guide, then approves it or reports a problem.

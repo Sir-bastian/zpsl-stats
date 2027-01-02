@@ -39,7 +39,7 @@ Every code change must ship with its documentation in the same branch. A feature
 
 ## 5. Git and deployment workflow
 
-- **One branch per feature**, named `feature/<short-name>`, `fix/<short-name>` or `docs/<short-name>`. Never commit directly to `main`.
+- **One branch per piece of work, named after what it does:** `feature/<short-name>` (something new), `update/<short-name>` (improving something that exists), `fix/<short-name>` (a bug), `chore/<short-name>` (tidying, tools, packages) or `docs/<short-name>`. Never use a tool's own name such as `claude/...`. Never commit directly to `main`.
 - Flow: branch → code + automated tests + learning chapter + test guide → push → CI passes → deploy to **staging** → user tests with the test guide → user approves → merge to `main` → production deploys → quick live check.
 - **Never edit production directly** (no GitHub web-editor commits to `main`, no hand edits to the production database).
 - Commit or push only when the user asks. Keep commits focused, with descriptive messages ("Update admin.py" is not acceptable).
